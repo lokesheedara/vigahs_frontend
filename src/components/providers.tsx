@@ -1,0 +1,66 @@
+'use client';
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useState, type ReactNode } from 'react';
+import { Toaster } from 'sonner';
+
+interface ProvidersProps {
+  children: ReactNode;
+}
+
+/**
+ * Root providers wrapper for the application
+ * 
+ * Provides:
+ * - TanStack Query for server state management
+ * - Sonner Toaster for toast notifications with aria-live region
+ * 
+ * Validates: Requirement 11.6 - Toast announcements via aria-live region (polite)
+ * 
+ * Note: This is a client component because QueryClientProvider
+ * requires client-side React context.
+ */
+export function Providers({ children }: ProvidersProps) {
+  // Create a new QueryClient instance for each session
+  // This prevents shared state between different users/requests
+  const [queryClient] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: {
+            // Don't retry on failure for better UX during auth flows
+            retry: false,
+            // Consider data fresh for 30 seconds
+            staleTime: 30 * 1000,
+            // Don't refetch on window focus during auth flows
+            refetchOnWindowFocus: false,
+          },
+          mutations: {
+            // Don't retry mutations
+            retry: false,
+          },
+        },
+      })
+  );
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      {children}
+      {/* 
+        Toaster component for toast notifications
+        Validates: Requirement 11.6 - aria-live region for toast announcements
+        - position: top-center for visibility
+        - richColors: enabled for success/error distinction
+        - aria-live: polite for accessibility announcements
+      */}
+      <Toaster
+        position="top-center"
+        richColors
+        toastOptions={{
+          // Default duration for all toasts
+          duration: 5000,
+        }}
+      />
+    </QueryClientProvider>
+  );
+}

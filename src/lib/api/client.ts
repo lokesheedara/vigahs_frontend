@@ -1,0 +1,78 @@
+// lib/api/client.ts
+import axios, { AxiosRequestConfig, AxiosInstance } from 'axios';
+
+/**
+ * API Client Configuration
+ * - Base URL: http://localhost:8000/api/v1
+ * - Timeout: 30 seconds (30000ms)
+ * - Default headers: Content-Type: application/json
+ *
+ * Validates: Requirements 5.1, 5.3, 5.5, 5.6
+ */
+
+export interface APIClientConfig {
+  baseURL: string;
+  timeout: number;
+  headers: Record<string, string>;
+}
+
+const API_CONFIG: APIClientConfig = {
+  baseURL: 'http://localhost:8000/api/v1',
+  timeout: 30000, // 30 seconds
+  headers: {
+    'Content-Type': 'application/json',
+  },
+};
+
+/**
+ * Axios instance configured with base settings
+ */
+export const axiosInstance: AxiosInstance = axios.create({
+  baseURL: API_CONFIG.baseURL,
+  timeout: API_CONFIG.timeout,
+  headers: API_CONFIG.headers,
+});
+
+/**
+ * API Client interface with typed generic methods
+ */
+export interface APIClient {
+  get<T>(url: string, config?: AxiosRequestConfig): Promise<T>;
+  post<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T>;
+  put<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T>;
+  patch<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T>;
+  delete<T>(url: string, config?: AxiosRequestConfig): Promise<T>;
+}
+
+/**
+ * Typed API client wrapper providing generic request methods
+ * that extract and return the response data directly
+ */
+export const apiClient: APIClient = {
+  async get<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
+    const response = await axiosInstance.get<T>(url, config);
+    return response.data;
+  },
+
+  async post<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
+    const response = await axiosInstance.post<T>(url, data, config);
+    return response.data;
+  },
+
+  async put<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
+    const response = await axiosInstance.put<T>(url, data, config);
+    return response.data;
+  },
+
+  async patch<T>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
+    const response = await axiosInstance.patch<T>(url, data, config);
+    return response.data;
+  },
+
+  async delete<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
+    const response = await axiosInstance.delete<T>(url, config);
+    return response.data;
+  },
+};
+
+export default apiClient;
