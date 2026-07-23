@@ -1,12 +1,13 @@
 "use client"
 
 import Link from "next/link"
-import { ArrowRightIcon, Building2, ShieldCheck, Users } from "lucide-react"
+import { ActivityIcon, ArrowRightIcon, Building2, ShieldCheck, Users } from "lucide-react"
 
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Meter } from "@/components/shared/meter"
 import {
   Table,
   TableBody,
@@ -37,7 +38,12 @@ export function RootAdminDashboard({ user }: { user: User }) {
 
   const branches = branchesQuery.data ?? []
   const admins = adminsQuery.data ?? []
+  const employees = employeesQuery.data ?? []
   const activeBranches = branches.filter((b) => b.is_active).length
+  const activeAdmins = admins.filter((a) => a.is_active).length
+  const activeEmployees = employees.filter((e) => e.is_active).length
+  const ratio = (part: number, total: number) =>
+    total > 0 ? (part / total) * 100 : 0
 
   return (
     <div className="space-y-6">
@@ -72,6 +78,49 @@ export function RootAdminDashboard({ user }: { user: User }) {
           loading={employeesQuery.isLoading}
         />
       </div>
+
+      {/* Fleet at a glance — live active-ratio meters */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <ActivityIcon className="size-4 text-primary" />
+            Fleet at a glance
+          </CardTitle>
+          <CardAction>
+            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span className="size-1.5 rounded-full bg-emerald-500" />
+              Live
+            </span>
+          </CardAction>
+        </CardHeader>
+        <Separator />
+        <CardContent className="grid gap-5 pt-4 sm:grid-cols-3">
+          <Meter
+            label="Active branches"
+            tone="primary"
+            value={ratio(activeBranches, branches.length)}
+            valueLabel={
+              branchesQuery.isError ? "—" : `${activeBranches}/${branches.length}`
+            }
+          />
+          <Meter
+            label="Active admins"
+            tone="violet"
+            value={ratio(activeAdmins, admins.length)}
+            valueLabel={
+              adminsQuery.isError ? "—" : `${activeAdmins}/${admins.length}`
+            }
+          />
+          <Meter
+            label="Active employees"
+            tone="emerald"
+            value={ratio(activeEmployees, employees.length)}
+            valueLabel={
+              employeesQuery.isError ? "—" : `${activeEmployees}/${employees.length}`
+            }
+          />
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         {/* Branches */}

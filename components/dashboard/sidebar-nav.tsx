@@ -29,10 +29,10 @@ export function SidebarNav({ role, onNavigate }: SidebarNavProps) {
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors outline-none",
+              "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all outline-none",
               "focus-visible:ring-2 focus-visible:ring-sidebar-ring",
               active
-                ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
+                ? "brand-gradient text-white shadow-md shadow-sky-500/30"
                 : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
             )}
           >
@@ -40,7 +40,7 @@ export function SidebarNav({ role, onNavigate }: SidebarNavProps) {
               className={cn(
                 "size-4 shrink-0 transition-colors",
                 active
-                  ? "text-sidebar-primary-foreground"
+                  ? "text-white"
                   : "text-sidebar-foreground/50 group-hover:text-sidebar-accent-foreground"
               )}
             />

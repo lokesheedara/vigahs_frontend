@@ -13,8 +13,16 @@ import { useAuth } from "@/src/hooks/use-auth"
 import { roleLabel } from "@/src/lib/auth/roles"
 import { SidebarNav } from "./sidebar-nav"
 import { UserMenu } from "./user-menu"
+import { ThemeToggle } from "./theme-toggle"
 
-function Brand({ className }: { className?: string }) {
+function Brand({
+  className,
+  tone = "sidebar",
+}: {
+  className?: string
+  /** "sidebar" sits on the navy rail; "default" sits on the light app surface. */
+  tone?: "sidebar" | "default"
+}) {
   return (
     <Link
       href="/dashboard"
@@ -29,9 +37,14 @@ function Brand({ className }: { className?: string }) {
         width={36}
         height={36}
         priority
-        className="size-9 rounded-lg object-contain ring-1 ring-border"
+        className="size-9 rounded-lg object-contain ring-1 ring-sidebar-border"
       />
-      <span className="font-heading text-base font-semibold tracking-[0.18em] text-sidebar-foreground">
+      <span
+        className={cn(
+          "font-heading text-base font-semibold tracking-[0.18em]",
+          tone === "sidebar" ? "text-sidebar-foreground" : "text-foreground"
+        )}
+      >
         VIGAHS
       </span>
     </Link>
@@ -98,10 +111,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </button>
 
           <div className="lg:hidden">
-            <Brand />
+            <Brand tone="default" />
           </div>
 
           <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle />
+            <div className="h-6 w-px bg-border" aria-hidden="true" />
             <UserMenu />
           </div>
         </header>
