@@ -51,24 +51,23 @@ export function AuthHero() {
           <span className="auth-ping absolute left-[48%] top-[24%] h-1 w-1 rounded-full bg-sky-200 shadow-[0_0_10px_2px] shadow-sky-300/50 [animation-delay:2.2s]" />
         </div>
 
-        {/* Charted shipping route with a vessel underway (bottom-left → top) */}
+        {/* Charted shipping route with a vessel underway */}
         <svg
-          className="absolute left-0 top-0 h-[760px] w-[400px] text-sky-400/25"
-          viewBox="0 0 400 760"
-          preserveAspectRatio="xMinYMin meet"
+          className="absolute bottom-24 left-8 h-40 w-80 text-sky-400/25"
+          viewBox="0 0 308 200"
           fill="none"
         >
           <path
-            d="M 40 720 C 120 480, 360 440, 300 120"
+            d="M 8 120 C 90 40, 210 190, 300 70"
             stroke="currentColor"
             strokeWidth="1.5"
-            strokeDasharray="4 8"
+            strokeDasharray="4 6"
           />
-          <circle cx="40" cy="720" r="5" className="fill-sky-400/70" />
-          <circle cx="300" cy="120" r="5" className="fill-cyan-300/70" />
+          <circle cx="8" cy="120" r="4" className="fill-sky-400/70" />
+          <circle cx="300" cy="70" r="4" className="fill-cyan-300/70" />
         </svg>
-        <div className="auth-ship absolute left-0 top-0">
-          <Ship className="h-28 w-28 -translate-x-1/2 -translate-y-1/2 text-sky-200 drop-shadow-[0_0_22px_rgba(56,189,248,0.9)]" />
+        <div className="auth-ship absolute bottom-24 left-8">
+          <Ship className="h-5 w-5 -translate-x-1/2 -translate-y-1/2 text-sky-200 drop-shadow-[0_0_8px_rgba(56,189,248,0.8)]" />
         </div>
 
         {/* Vignette */}

@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Toaster } from 'sonner';
 
+import { setupInterceptors } from '@/src/lib/api/interceptors';
+
 interface ProvidersProps {
   children: ReactNode;
 }
@@ -21,6 +23,15 @@ interface ProvidersProps {
  * requires client-side React context.
  */
 export function Providers({ children }: ProvidersProps) {
+  // Install axios request/response interceptors exactly once, before any
+  // authenticated request is issued. Using a state initializer guarantees this
+  // runs during the first render (so tokens are attached even to queries that
+  // fire immediately); `setupInterceptors` is itself idempotent.
+  useState(() => {
+    setupInterceptors();
+    return true;
+  });
+
   // Create a new QueryClient instance for each session
   // This prevents shared state between different users/requests
   const [queryClient] = useState(

@@ -67,7 +67,9 @@ function isValidUser(user: unknown): user is User {
   return (
     typeof u.id === 'string' &&
     typeof u.email === 'string' &&
-    typeof u.display_name === 'string'
+    typeof u.full_name === 'string' &&
+    (u.role === 'ROOT_ADMIN' || u.role === 'ADMIN') &&
+    (u.branch_id === null || typeof u.branch_id === 'string')
   );
 }
 

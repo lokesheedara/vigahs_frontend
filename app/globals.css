@@ -271,9 +271,8 @@ body {
 }
 
 .auth-ship {
-  offset-path: path("M 40 720 C 120 480, 360 440, 300 120");
-  offset-rotate: 0deg;
-  animation: auth-voyage 14s ease-in-out infinite alternate;
+  offset-path: path("M 8 120 C 90 40, 210 190, 300 70");
+  animation: auth-voyage 9s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

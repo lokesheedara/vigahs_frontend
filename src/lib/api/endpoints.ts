@@ -1,23 +1,47 @@
 /**
  * API Endpoint Constants
  *
- * Centralized definition of all API endpoints used in the application.
- * These constants ensure consistency across the codebase and make
- * endpoint changes easier to manage.
+ * Centralized definition of all API endpoints (paths are relative to the
+ * axios `baseURL`, which already includes `/api/v1`). Builders are used for
+ * parameterized paths so call sites never hand-assemble URLs.
  */
 
 export const API_ENDPOINTS = {
   AUTH: {
     /** POST - Authenticate user with email and password */
-    LOGIN: '/auth/login',
+    LOGIN: "/auth/login",
     /** POST - Refresh access token using refresh token */
-    REFRESH: '/auth/refresh',
+    REFRESH: "/auth/refresh",
     /** GET - Get current user profile */
-    ME: '/auth/me',
+    ME: "/auth/me",
     /** POST - Invalidate session and logout */
-    LOGOUT: '/auth/logout',
+    LOGOUT: "/auth/logout",
+  },
+  BRANCHES: {
+    /** GET (list) / POST (create) */
+    ROOT: "/branches",
+    /** GET / PATCH a single branch */
+    byId: (branchId: string) => `/branches/${branchId}`,
+  },
+  ADMINS: {
+    /** GET (list) / POST (create) */
+    ROOT: "/admins",
+    /** GET / PATCH a single admin */
+    byId: (adminId: string) => `/admins/${adminId}`,
+    /** POST - reset an admin's password */
+    resetPassword: (adminId: string) => `/admins/${adminId}/reset-password`,
+  },
+  EMPLOYEES: {
+    /** GET (list) / POST (create) — note the trailing slash required by the API */
+    ROOT: "/employees/",
+    /** POST (apply) / GET (list) leave applications for an employee */
+    leaves: (employeeId: string) => `/employees/${employeeId}/leaves`,
+    /** GET - leave balance for an employee */
+    leaveBalance: (employeeId: string) => `/employees/${employeeId}/leave-balance`,
+    /** PUT - update yearly leave allocation */
+    leaveAllocation: (employeeId: string, year: number) =>
+      `/employees/${employeeId}/leave-allocation/${year}`,
+    /** POST (record) / GET (list) attendance for an employee */
+    attendance: (employeeId: string) => `/employees/${employeeId}/attendance`,
   },
 } as const;
-
-/** Type helper for endpoint values */
-export type AuthEndpoint = (typeof API_ENDPOINTS.AUTH)[keyof typeof API_ENDPOINTS.AUTH];

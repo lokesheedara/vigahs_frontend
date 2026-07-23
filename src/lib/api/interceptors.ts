@@ -120,10 +120,20 @@ export function setupResponseInterceptor(): void {
 }
 
 /**
- * Initialize all API interceptors
- * Call this function once during application initialization
+ * Guard against double-registration (e.g. React StrictMode mounting the
+ * provider twice in development, or a hot reload). Registering the same
+ * interceptors twice would attach a duplicate Authorization header and run the
+ * refresh flow twice per 401.
+ */
+let interceptorsInstalled = false;
+
+/**
+ * Initialize all API interceptors. Idempotent — safe to call more than once.
+ * Call this once during application initialization (see `Providers`).
  */
 export function setupInterceptors(): void {
+  if (interceptorsInstalled) return;
+  interceptorsInstalled = true;
   setupRequestInterceptor();
   setupResponseInterceptor();
 }
