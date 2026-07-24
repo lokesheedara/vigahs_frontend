@@ -25,7 +25,7 @@ import {
   todayIsoDate,
   validateInvoiceFile,
 } from "@/src/lib/invoices/format"
-import type { Branch } from "@/src/types/branch"
+import type { Branch } from "@/src/types/domain"
 
 interface UploadInvoiceDialogProps {
   open: boolean
@@ -150,7 +150,7 @@ export function UploadInvoiceDialog({
         else requestClose()
       }}
     >
-      <DialogContent showCloseButton={!isSubmitting}>
+      <DialogContent showClose={!isSubmitting}>
         <DialogHeader>
           <DialogTitle>Upload invoice</DialogTitle>
           <DialogDescription>
@@ -233,7 +233,7 @@ export function UploadInvoiceDialog({
                   branchesLoading ? "Loading branches…" : "Select a branch"
                 }
                 disabled={branchesLoading || isSubmitting}
-                options={branchOptions}
+                items={branchOptions}
                 value={form.branchId || null}
                 onValueChange={(next) => {
                   setBranchError(null)

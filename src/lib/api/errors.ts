@@ -1,54 +1,48 @@
 // lib/api/errors.ts
-import { AxiosError } from 'axios';
-import type { APIError } from '@/src/types/auth';
+import { AxiosError } from "axios";
+import type { APIError } from "@/src/types/auth";
 
-/** Fallback message when nothing better can be extracted */
-const GENERIC_ERROR = 'Something went wrong. Please try again.';
-const NETWORK_ERROR = 'Unable to connect. Please check your connection and try again.';
-const TIMEOUT_ERROR = 'The request timed out. Please try again.';
+const FALLBACK_MESSAGE = "Something went wrong. Please try again.";
 
 /**
- * Turn a FastAPI `{ detail }` payload into a single human-readable string.
+ * Turn any thrown value from an axios call into a user-friendly message.
  *
- * `detail` is either a string (custom HTTPException) or an array of field
- * errors (built-in 422 validation), e.g. `[{ loc, msg, type }]`.
+ * Handles FastAPI's two `detail` shapes (a plain string, or an array of
+ * validation errors), timeouts, and network failures. Use this everywhere a
+ * mutation or query error is surfaced to the user (e.g. in a toast).
  */
-function messageFromDetail(detail: APIError['detail'] | undefined): string | null {
-  if (!detail) return null;
-
-  if (typeof detail === 'string') {
-    return detail;
-  }
-
-  if (Array.isArray(detail) && detail.length > 0) {
-    // Join the individual field messages so nothing is silently dropped.
-    const messages = detail
-      .map((item) => (item && typeof item.msg === 'string' ? item.msg : null))
-      .filter((msg): msg is string => Boolean(msg));
-    if (messages.length > 0) {
-      return messages.join('; ');
-    }
-  }
-
-  return null;
-}
-
-/**
- * Extract a user-facing error message from any thrown value.
- *
- * Handles Axios errors (network/timeout/HTTP with a FastAPI `detail`) as well
- * as plain `Error` instances. Never throws.
- */
-export function getApiErrorMessage(error: unknown, fallback: string = GENERIC_ERROR): string {
+export function getApiErrorMessage(
+  error: unknown,
+  fallback: string = FALLBACK_MESSAGE,
+): string {
   if (error instanceof AxiosError) {
-    if (error.code === 'ECONNABORTED' || error.message?.includes('timeout')) {
-      return TIMEOUT_ERROR;
+    // Timeout
+    if (error.code === "ECONNABORTED" || error.message?.includes("timeout")) {
+      return "The request timed out. Please try again.";
     }
-    if (error.code === 'ERR_NETWORK' || !error.response) {
-      return NETWORK_ERROR;
+    // No response = network/server unreachable
+    if (error.code === "ERR_NETWORK" || !error.response) {
+      return "Unable to reach the server. Please check your connection.";
     }
-    const fromDetail = messageFromDetail((error.response?.data as APIError | undefined)?.detail);
-    if (fromDetail) return fromDetail;
+
+    const status = error.response.status;
+    const detail = (error.response.data as APIError | undefined)?.detail;
+
+    if (typeof detail === "string" && detail.trim().length > 0) {
+      return detail;
+    }
+    if (Array.isArray(detail) && detail.length > 0) {
+      // Surface the first field error, prefixed with its location when useful.
+      const first = detail[0];
+      const field = first.loc?.filter((p) => p !== "body").join(".");
+      return field ? `${field}: ${first.msg}` : first.msg;
+    }
+
+    if (status === 401) return "Your session has expired. Please sign in again.";
+    if (status === 403) return "You do not have permission to do that.";
+    if (status === 404) return "The requested item could not be found.";
+    if (status === 409) return "That conflicts with an existing record.";
+    if (status >= 500) return "The server ran into a problem. Please try again shortly.";
   }
 
   if (error instanceof Error && error.message) {
@@ -56,9 +50,4 @@ export function getApiErrorMessage(error: unknown, fallback: string = GENERIC_ER
   }
 
   return fallback;
-}
-
-/** Convenience: read the HTTP status from an unknown error, if any. */
-export function getErrorStatus(error: unknown): number | undefined {
-  return error instanceof AxiosError ? error.response?.status : undefined;
 }

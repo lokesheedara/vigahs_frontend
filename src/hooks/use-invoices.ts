@@ -1,7 +1,7 @@
 // hooks/use-invoices.ts
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { listInvoices } from '@/src/lib/api/invoices';
-import { queryKeys } from '@/src/lib/query-keys';
+import { queryKeys } from '@/src/lib/api/query-keys';
 import type { InvoiceListParams, InvoiceListResponse } from '@/src/types/invoice';
 
 /**

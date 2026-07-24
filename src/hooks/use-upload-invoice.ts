@@ -1,7 +1,7 @@
 // hooks/use-upload-invoice.ts
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { uploadInvoice } from '@/src/lib/api/invoices';
-import { queryKeys } from '@/src/lib/query-keys';
+import { queryKeys } from '@/src/lib/api/query-keys';
 import type { Invoice, UploadInvoiceInput } from '@/src/types/invoice';
 
 interface UseUploadInvoiceOptions {

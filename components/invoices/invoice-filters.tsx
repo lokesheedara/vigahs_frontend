@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, type SelectOption } from "@/components/ui/select"
-import type { Branch } from "@/src/types/branch"
+import type { Branch } from "@/src/types/domain"
 
 /** Sentinel option value representing "no branch filter". */
 const ALL_BRANCHES = "__all__"
@@ -87,7 +87,7 @@ export function InvoiceFilters({
             className="w-56"
             placeholder={branchesLoading ? "Loading branches…" : "All branches"}
             disabled={branchesLoading}
-            options={branchOptions}
+            items={branchOptions}
             value={value.branchId ?? ALL_BRANCHES}
             onValueChange={(next) =>
               onChange({

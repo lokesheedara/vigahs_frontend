@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '@/src/lib/api/client';
 import { API_ENDPOINTS } from '@/src/lib/api/endpoints';
-import { queryKeys } from '@/src/lib/query-keys';
+import { queryKeys } from '@/src/lib/api/query-keys';
 import { useAuthStore } from '@/src/stores/auth-store';
 import type { User } from '@/src/types/auth';
 

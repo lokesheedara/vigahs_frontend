@@ -1,7 +1,7 @@
 // hooks/use-delete-invoice.ts
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { deleteInvoice } from '@/src/lib/api/invoices';
-import { queryKeys } from '@/src/lib/query-keys';
+import { queryKeys } from '@/src/lib/api/query-keys';
 
 interface UseDeleteInvoiceOptions {
   onSuccess?: (id: string) => void;

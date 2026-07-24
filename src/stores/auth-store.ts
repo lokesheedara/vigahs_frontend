@@ -64,10 +64,13 @@ const initialState: AuthState = {
 function isValidUser(user: unknown): user is User {
   if (!user || typeof user !== 'object') return false;
   const u = user as Record<string, unknown>;
-  // Validate the invariant fields returned by /auth/me. We intentionally only
-  // require id + email so the persisted user survives rehydration regardless of
-  // which optional profile fields the API includes.
-  return typeof u.id === 'string' && typeof u.email === 'string';
+  return (
+    typeof u.id === 'string' &&
+    typeof u.email === 'string' &&
+    typeof u.full_name === 'string' &&
+    (u.role === 'ROOT_ADMIN' || u.role === 'ADMIN') &&
+    (u.branch_id === null || typeof u.branch_id === 'string')
+  );
 }
 
 /**

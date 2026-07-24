@@ -55,7 +55,7 @@ export function InvoicePagination({
           <Select
             aria-label="Rows per page"
             className="w-20"
-            options={PAGE_SIZE_OPTIONS.map((size) => ({
+            items={PAGE_SIZE_OPTIONS.map((size) => ({
               value: String(size),
               label: String(size),
             }))}

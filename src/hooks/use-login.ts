@@ -4,7 +4,7 @@ import { AxiosError } from 'axios';
 import { apiClient } from '@/src/lib/api/client';
 import { API_ENDPOINTS } from '@/src/lib/api/endpoints';
 import { useAuth } from '@/src/hooks/use-auth';
-import type { LoginCredentials, TokenResponse, User, APIError } from '@/src/types/auth';
+import type { LoginCredentials, LoginResponse, TokenResponse, User, APIError } from '@/src/types/auth';
 
 /**
  * Options for the useLogin hook
@@ -142,28 +142,31 @@ function parseLoginError(error: unknown): Error {
 async function executeLogin(
   credentials: LoginCredentials
 ): Promise<{ tokens: TokenResponse; user: User }> {
-  // Step 1: POST to /auth/login
-  // Validates: Requirement 3.1
-  const tokens = await apiClient.post<TokenResponse>(
+  // POST /auth/login returns the token pair AND the authenticated user in a
+  // single round-trip, so there is no need for a follow-up /auth/me call.
+  // Validates: Requirement 3.1, 3.5
+  const response = await apiClient.post<LoginResponse>(
     API_ENDPOINTS.AUTH.LOGIN,
     credentials
   );
-  
-  // Step 2: GET /auth/me to fetch user profile
-  // Validates: Requirement 3.5
-  try {
-    const user = await apiClient.get<User>(API_ENDPOINTS.AUTH.ME, {
-      headers: {
-        Authorization: `Bearer ${tokens.access_token}`,
-      },
-    });
-    
-    return { tokens, user };
-  } catch {
-    // Profile fetch failed - throw a specific error
-    // Validates: Requirement 3.10
-    throw new Error(ERROR_MESSAGES.PROFILE_FETCH_FAILED);
+
+  const { user, ...tokens } = response;
+
+  // Defensive fallback: if a future API revision omits the embedded user,
+  // fetch the profile from /auth/me before completing the login.
+  if (!user) {
+    try {
+      const fetched = await apiClient.get<User>(API_ENDPOINTS.AUTH.ME, {
+        headers: { Authorization: `Bearer ${tokens.access_token}` },
+      });
+      return { tokens, user: fetched };
+    } catch {
+      // Validates: Requirement 3.10
+      throw new Error(ERROR_MESSAGES.PROFILE_FETCH_FAILED);
+    }
   }
+
+  return { tokens, user };
 }
 
 /**

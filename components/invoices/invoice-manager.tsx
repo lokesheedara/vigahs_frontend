@@ -16,7 +16,7 @@ import { useDeleteInvoice } from "@/src/hooks/use-delete-invoice"
 import { useDownloadInvoice } from "@/src/hooks/use-download-invoice"
 import { useInvoices } from "@/src/hooks/use-invoices"
 import { getApiErrorMessage } from "@/src/lib/api/errors"
-import { isRootAdmin } from "@/src/types/auth"
+import { isRootAdmin } from "@/src/lib/auth/roles"
 import type { Invoice, InvoiceListParams } from "@/src/types/invoice"
 
 const DEFAULT_PAGE_SIZE = 20

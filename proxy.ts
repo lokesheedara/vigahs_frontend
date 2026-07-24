@@ -1,5 +1,5 @@
 /**
- * Next.js Middleware for Route Protection
+ * Next.js Proxy for Route Protection (formerly "middleware", renamed in Next 16)
  *
  * This middleware intercepts navigation requests to protect routes and handle
  * authentication-based redirects.
@@ -147,7 +147,7 @@ function buildLoginUrl(request: NextRequest, pathname: string): URL {
  * - 7.2: Redirect unauthenticated users to login with redirect parameter
  * - 7.6: Redirect authenticated users from login page to dashboard
  */
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const isAuthenticated = hasAuthCookie(request);
 

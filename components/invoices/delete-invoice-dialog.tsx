@@ -41,7 +41,7 @@ export function DeleteInvoiceDialog({
         onOpenChange(open)
       }}
     >
-      <DialogContent showCloseButton={!isDeleting} className="sm:max-w-md">
+      <DialogContent showClose={!isDeleting} className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Delete invoice</DialogTitle>
           <DialogDescription>
