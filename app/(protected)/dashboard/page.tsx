@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { FileText } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/src/hooks/use-auth";
 
@@ -30,7 +33,7 @@ export default function DashboardPage() {
     <div className="container mx-auto p-8">
       <div className="flex items-center justify-between mb-8">
         <h1 className="text-3xl font-bold">
-          Welcome, {user?.display_name || "User"}
+          Welcome, {user?.full_name || user?.email || "User"}
         </h1>
         <Button
           onClick={logout}
@@ -40,9 +43,12 @@ export default function DashboardPage() {
           {isLoggingOut ? "Logging out..." : "Logout"}
         </Button>
       </div>
-      <p className="text-muted-foreground">
-        This is a placeholder dashboard page. More content will be added here.
-      </p>
+      <div className="flex flex-wrap gap-3">
+        <Button render={<Link href="/invoices" />}>
+          <FileText />
+          Manage invoices
+        </Button>
+      </div>
     </div>
   );
 }

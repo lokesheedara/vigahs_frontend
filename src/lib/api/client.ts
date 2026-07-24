@@ -14,6 +14,7 @@ export interface APIClientConfig {
   baseURL: string;
   timeout: number;
   headers: Record<string, string>;
+  withCredentials: boolean;
 }
 
 const API_CONFIG: APIClientConfig = {
@@ -22,6 +23,10 @@ const API_CONFIG: APIClientConfig = {
   headers: {
     'Content-Type': 'application/json',
   },
+  // Send/receive the HttpOnly auth cookies (access_token, refresh_token) on
+  // every request. The backend authenticates browser SPAs via cookies, so this
+  // must be enabled for the API (CORS is configured to allow credentials).
+  withCredentials: true,
 };
 
 /**
@@ -31,6 +36,7 @@ export const axiosInstance: AxiosInstance = axios.create({
   baseURL: API_CONFIG.baseURL,
   timeout: API_CONFIG.timeout,
   headers: API_CONFIG.headers,
+  withCredentials: API_CONFIG.withCredentials,
 });
 
 /**
