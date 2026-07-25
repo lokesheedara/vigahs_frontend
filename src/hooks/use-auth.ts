@@ -9,7 +9,8 @@ import type { User, TokenResponse } from '@/src/types/auth';
 const LOGOUT_TIMEOUT_MS = 10000;
 
 /** API base URL */
-const API_BASE_URL = 'http://localhost:8000/api/v1';
+const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000/api/v1';
 
 /**
  * Return type for the useAuth hook
