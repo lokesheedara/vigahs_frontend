@@ -22,18 +22,14 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="dark auth-scene relative min-h-screen w-full text-white lg:grid lg:grid-cols-[1.05fr_minmax(0,0.95fr)]">
+    <div className="dark auth-scene relative min-h-screen w-full overflow-x-hidden text-white">
+      {/* Full-bleed maritime command-bridge hero */}
       <AuthHero />
 
-      <div className="relative flex min-h-screen items-center justify-center px-4 py-10 sm:px-6 lg:min-h-0 lg:px-10">
-        {/* Soft glow behind the card */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 lg:hidden"
-        >
-          <div className="absolute inset-0 auth-grid opacity-60" />
-        </div>
-        <div className="relative z-10 w-full max-w-[420px]">{children}</div>
+      {/* Floating auth card — over the hero, right-aligned on desktop and
+          centered on smaller screens. */}
+      <div className="relative z-20 flex min-h-screen items-center justify-center px-4 py-10 sm:px-6 lg:justify-end lg:px-12 xl:px-20 2xl:px-40">
+        <div className="w-full max-w-[420px] 2xl:max-w-[464px]">{children}</div>
       </div>
     </div>
   );

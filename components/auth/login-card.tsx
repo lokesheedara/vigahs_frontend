@@ -28,9 +28,14 @@ export function LoginCard({ children }: LoginCardProps) {
       transition={{ duration: 0.35, ease: "easeOut" }}
       className="w-full"
     >
-      <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-6 shadow-2xl shadow-slate-950/50 backdrop-blur-xl sm:p-8">
+      <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] p-7 shadow-2xl shadow-slate-950/50 backdrop-blur-xl sm:p-10">
+        {/* Accent hairline along the top edge */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-400/60 to-transparent" />
+        {/* Soft corner glow to echo the radar */}
+        <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-sky-500/10 blur-3xl" />
+
         {/* Brand mark — only visible when the hero panel is hidden */}
-        <div className="mb-6 flex items-center gap-2.5 lg:hidden">
+        <div className="relative mb-6 flex items-center gap-2.5 lg:hidden">
           <Image
             src={logo}
             alt="Vigahs logo"
@@ -45,16 +50,20 @@ export function LoginCard({ children }: LoginCardProps) {
           </span>
         </div>
 
-        <div className="mb-6">
-          <h2 className="text-2xl font-semibold text-white">Welcome aboard</h2>
-          <p className="mt-1.5 text-sm text-slate-400">
+        <div className="relative mb-6">
+          <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-sky-400/20 bg-sky-400/10 px-3 py-1 text-xs font-medium text-sky-200">
+            <span className="auth-ping h-1.5 w-1.5 rounded-full bg-sky-300" />
+            Secure sign-in
+          </span>
+          <h2 className="text-3xl font-semibold text-white">Welcome aboard</h2>
+          <p className="mt-2 text-[15px] text-slate-400">
             Sign in to your fleet command console.
           </p>
         </div>
 
         {children}
 
-        <p className="mt-6 text-center text-xs text-slate-500">
+        <p className="relative mt-7 text-center text-xs text-slate-500">
           Secure access · Your session is encrypted end to end.
         </p>
       </div>

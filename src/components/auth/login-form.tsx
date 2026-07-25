@@ -4,7 +4,7 @@ import * as React from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { Mail, Lock } from "lucide-react";
+import { Mail, Lock, ArrowRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -128,7 +128,7 @@ function LoginForm({ onSuccess, redirectUrl, onLogin, isLoading = false }: Login
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
-      className="space-y-4"
+      className="space-y-6"
       noValidate
     >
       {/* Email Field */}
@@ -136,9 +136,9 @@ function LoginForm({ onSuccess, redirectUrl, onLogin, isLoading = false }: Login
         <Label htmlFor="email" className="text-slate-300">
           Email
         </Label>
-        <div className="relative">
+        <div className="group relative">
           <Mail
-            className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-sky-300"
             aria-hidden="true"
           />
           <Input
@@ -150,7 +150,7 @@ function LoginForm({ onSuccess, redirectUrl, onLogin, isLoading = false }: Login
             aria-describedby={errors.email ? "email-error" : undefined}
             disabled={isProcessing}
             className={cn(
-              "h-11 rounded-xl border-white/10 bg-white/5 pl-10 text-white placeholder:text-slate-500 focus-visible:border-sky-400/60 focus-visible:ring-sky-400/20",
+              "h-12 rounded-xl border-white/10 bg-white/5 pl-10 text-white placeholder:text-slate-500 focus-visible:border-sky-400/60 focus-visible:ring-sky-400/20",
               errors.email && "border-destructive ring-destructive/20"
             )}
             {...register("email")}
@@ -173,9 +173,9 @@ function LoginForm({ onSuccess, redirectUrl, onLogin, isLoading = false }: Login
         <Label htmlFor="password" className="text-slate-300">
           Password
         </Label>
-        <div className="relative">
+        <div className="group relative">
           <Lock
-            className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-sky-300"
             aria-hidden="true"
           />
           <PasswordInput
@@ -187,7 +187,7 @@ function LoginForm({ onSuccess, redirectUrl, onLogin, isLoading = false }: Login
             error={errors.password?.message}
             disabled={isProcessing}
             className={cn(
-              "h-11 rounded-xl border-white/10 bg-white/5 pl-10 text-white placeholder:text-slate-500 focus-visible:border-sky-400/60 focus-visible:ring-sky-400/20",
+              "h-12 rounded-xl border-white/10 bg-white/5 pl-10 text-white placeholder:text-slate-500 focus-visible:border-sky-400/60 focus-visible:ring-sky-400/20",
               errors.password && "border-destructive ring-destructive/20"
             )}
             {...register("password")}
@@ -238,7 +238,7 @@ function LoginForm({ onSuccess, redirectUrl, onLogin, isLoading = false }: Login
       {/* Sign In Button */}
       <Button
         type="submit"
-        className="h-11 w-full rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-sm font-semibold text-white shadow-lg shadow-blue-950/40 hover:from-sky-400 hover:to-blue-500 focus-visible:ring-sky-400/50"
+        className="mt-1 h-12 w-full rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-[15px] font-semibold text-white shadow-lg shadow-blue-950/40 hover:from-sky-400 hover:to-blue-500 focus-visible:ring-sky-400/50"
         disabled={isProcessing}
       >
         {isProcessing ? (
@@ -267,7 +267,10 @@ function LoginForm({ onSuccess, redirectUrl, onLogin, isLoading = false }: Login
             Signing In...
           </span>
         ) : (
-          "Sign In"
+          <span className="flex items-center gap-2">
+            Sign In
+            <ArrowRight className="h-4 w-4 transition-transform group-hover/button:translate-x-0.5" />
+          </span>
         )}
       </Button>
     </form>
