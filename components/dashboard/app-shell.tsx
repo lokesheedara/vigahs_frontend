@@ -3,7 +3,9 @@
 import * as React from "react"
 import Image from "next/image"
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
+import { motion, useReducedMotion } from "framer-motion"
 import { MenuIcon } from "lucide-react"
 
 import logo from "@/public/logo.png"
@@ -79,6 +81,8 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = React.useState(false)
+  const pathname = usePathname()
+  const reduceMotion = useReducedMotion()
 
   return (
     <div className="min-h-screen bg-background">
@@ -122,7 +126,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
-          {children}
+          {/* Subtle per-route entrance so pages settle in like the login. */}
+          <motion.div
+            key={pathname}
+            initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {children}
+          </motion.div>
         </main>
       </div>
     </div>

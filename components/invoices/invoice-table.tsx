@@ -1,6 +1,6 @@
 "use client"
 
-import { Download, Loader2, Trash2 } from "lucide-react"
+import { Download, FileText, Loader2, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -35,97 +35,101 @@ export function InvoiceTable({
   downloadingId,
 }: InvoiceTableProps) {
   return (
-    <div className="overflow-hidden rounded-xl ring-1 ring-foreground/10">
-      <Table>
-        <TableHeader>
-          <TableRow className="bg-muted/40 hover:bg-muted/40">
-            <TableHead>File</TableHead>
-            <TableHead>Type</TableHead>
-            <TableHead>Invoice date</TableHead>
-            <TableHead>Size</TableHead>
-            <TableHead>Description</TableHead>
-            <TableHead>Uploaded</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>File</TableHead>
+          <TableHead>Type</TableHead>
+          <TableHead>Invoice date</TableHead>
+          <TableHead>Size</TableHead>
+          <TableHead>Description</TableHead>
+          <TableHead>Uploaded</TableHead>
+          <TableHead className="text-right">Actions</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {isLoading ? (
+          <InvoiceTableSkeleton />
+        ) : invoices.length === 0 ? (
+          <TableRow className="hover:bg-transparent">
+            <TableCell colSpan={COLUMN_COUNT} className="py-14 text-center">
+              <span className="mx-auto flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <FileText className="size-5" />
+              </span>
+              <p className="mt-3 text-sm font-medium">No invoices found</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Try adjusting the filters, or upload a new invoice.
+              </p>
+            </TableCell>
           </TableRow>
-        </TableHeader>
-        <TableBody>
-          {isLoading ? (
-            <InvoiceTableSkeleton />
-          ) : invoices.length === 0 ? (
-            <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={COLUMN_COUNT} className="h-32 text-center">
-                <p className="text-sm font-medium">No invoices found</p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Try adjusting the filters, or upload a new invoice.
-                </p>
-              </TableCell>
-            </TableRow>
-          ) : (
-            invoices.map((invoice) => {
-              const isDownloading = downloadingId === invoice.id
-              return (
-                <TableRow key={invoice.id}>
-                  <TableCell className="max-w-[16rem] font-medium">
-                    <span className="block truncate" title={invoice.filename}>
+        ) : (
+          invoices.map((invoice) => {
+            const isDownloading = downloadingId === invoice.id
+            return (
+              <TableRow key={invoice.id} className="group">
+                <TableCell className="max-w-[16rem] font-medium">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <FileText className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="truncate" title={invoice.filename}>
                       {invoice.filename}
                     </span>
-                  </TableCell>
-                  <TableCell>
-                    <FileTypeBadge fileType={invoice.file_type} />
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    {formatInvoiceDate(invoice.invoice_date)}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap tabular-nums">
-                    {formatFileSize(invoice.file_size)}
-                  </TableCell>
-                  <TableCell className="max-w-[18rem]">
-                    {invoice.description ? (
-                      <span className="block truncate" title={invoice.description}>
-                        {invoice.description}
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-muted-foreground">
-                    {formatTimestamp(invoice.created_at)}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`Download ${invoice.filename}`}
-                        title="Download"
-                        disabled={isDownloading}
-                        onClick={() => onDownload(invoice)}
-                      >
-                        {isDownloading ? (
-                          <Loader2 className="animate-spin" />
-                        ) : (
-                          <Download />
-                        )}
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`Delete ${invoice.filename}`}
-                        title="Delete"
-                        className="text-muted-foreground hover:text-destructive"
-                        onClick={() => onDelete(invoice)}
-                      >
-                        <Trash2 />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              )
-            })
-          )}
-        </TableBody>
-      </Table>
-    </div>
+                  </span>
+                </TableCell>
+                <TableCell>
+                  <FileTypeBadge fileType={invoice.file_type} />
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  {formatInvoiceDate(invoice.invoice_date)}
+                </TableCell>
+                <TableCell className="whitespace-nowrap tabular-nums text-muted-foreground">
+                  {formatFileSize(invoice.file_size)}
+                </TableCell>
+                <TableCell className="max-w-[18rem]">
+                  {invoice.description ? (
+                    <span className="block truncate" title={invoice.description}>
+                      {invoice.description}
+                    </span>
+                  ) : (
+                    <span className="text-muted-foreground">—</span>
+                  )}
+                </TableCell>
+                <TableCell className="whitespace-nowrap text-muted-foreground">
+                  {formatTimestamp(invoice.created_at)}
+                </TableCell>
+                <TableCell>
+                  <div className="flex items-center justify-end gap-1 text-muted-foreground opacity-80 transition-opacity group-hover:opacity-100">
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={`Download ${invoice.filename}`}
+                      title="Download"
+                      disabled={isDownloading}
+                      onClick={() => onDownload(invoice)}
+                    >
+                      {isDownloading ? (
+                        <Loader2 className="animate-spin" />
+                      ) : (
+                        <Download />
+                      )}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={`Delete ${invoice.filename}`}
+                      title="Delete"
+                      className="hover:text-destructive"
+                      onClick={() => onDelete(invoice)}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            )
+          })
+        )}
+      </TableBody>
+    </Table>
   )
 }
 

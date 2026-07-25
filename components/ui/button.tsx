@@ -45,11 +45,18 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  render,
+  nativeButton,
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
   return (
     <ButtonPrimitive
       data-slot="button"
+      render={render}
+      // When the button is rendered as another element (e.g. a Link/anchor via
+      // `render`), tell Base UI it isn't a native <button> so it applies the
+      // correct a11y semantics instead of warning.
+      nativeButton={render != null ? nativeButton ?? false : nativeButton}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />

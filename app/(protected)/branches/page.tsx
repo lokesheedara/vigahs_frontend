@@ -21,7 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { PageHeader } from "@/components/shared/page-header";
-import { EmptyState, ErrorState, LoadingState } from "@/components/shared/data-states";
+import { EmptyState, ErrorState, TableSkeleton } from "@/components/shared/data-states";
 import { ActiveBadge } from "@/components/shared/status-badge";
 import { BranchFormDialog } from "@/components/branches/branch-form-dialog";
 import { useBranches } from "@/src/hooks/use-branches";
@@ -51,7 +51,7 @@ export default function BranchesPage() {
       <Card>
         <CardContent className="px-0">
           {branchesQuery.isLoading ? (
-            <LoadingState label="Loading branches…" />
+            <TableSkeleton headers={["Branch", "Address", "Status", "Created", ""]} />
           ) : branchesQuery.isError ? (
             <ErrorState error={branchesQuery.error} onRetry={() => branchesQuery.refetch()} />
           ) : branches.length === 0 ? (

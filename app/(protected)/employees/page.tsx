@@ -16,7 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { PageHeader } from "@/components/shared/page-header";
-import { EmptyState, ErrorState, LoadingState } from "@/components/shared/data-states";
+import { EmptyState, ErrorState, TableSkeleton } from "@/components/shared/data-states";
 import { ActiveBadge } from "@/components/shared/status-badge";
 import { EmployeeFormDialog } from "@/components/employees/employee-form-dialog";
 import { useAuth } from "@/src/hooks/use-auth";
@@ -89,7 +89,13 @@ export default function EmployeesPage() {
       <Card>
         <CardContent className="px-0">
           {employeesQuery.isLoading ? (
-            <LoadingState label="Loading employees…" />
+            <TableSkeleton
+              headers={
+                rootAdmin
+                  ? ["Employee", "Branch", "Status", "Joined"]
+                  : ["Employee", "Status", "Joined"]
+              }
+            />
           ) : employeesQuery.isError ? (
             <ErrorState error={employeesQuery.error} onRetry={() => employeesQuery.refetch()} />
           ) : employees.length === 0 ? (

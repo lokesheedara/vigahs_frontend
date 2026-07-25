@@ -4,6 +4,15 @@ import { AlertTriangleIcon, InboxIcon, type LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
+import { Skeleton } from "@/components/ui/skeleton"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { getApiErrorMessage } from "@/src/lib/api/errors"
 
 /** Centered inline spinner for loading regions. */
@@ -24,6 +33,49 @@ export function LoadingState({
       <Spinner className="size-6 text-muted-foreground" />
       <span>{label}</span>
     </div>
+  )
+}
+
+/**
+ * Skeleton table shown while a list loads — mirrors the real table's shape so
+ * content shimmers into place instead of popping in after a spinner.
+ */
+export function TableSkeleton({
+  columns = 4,
+  rows = 6,
+  headers,
+}: {
+  columns?: number
+  rows?: number
+  /** Optional column headers to render above the skeleton rows. */
+  headers?: string[]
+}) {
+  const colCount = headers?.length ?? columns
+  return (
+    <Table>
+      {headers && (
+        <TableHeader>
+          <TableRow>
+            {headers.map((h, i) => (
+              <TableHead key={i}>{h}</TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+      )}
+      <TableBody>
+        {Array.from({ length: rows }).map((_, r) => (
+          <TableRow key={r} className="hover:bg-transparent">
+            {Array.from({ length: colCount }).map((_, c) => (
+              <TableCell key={c}>
+                <Skeleton
+                  className={cn("h-4", c === 0 ? "w-40" : "w-24", "max-w-full")}
+                />
+              </TableCell>
+            ))}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   )
 }
 

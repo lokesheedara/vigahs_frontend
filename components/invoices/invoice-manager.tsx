@@ -1,10 +1,12 @@
 "use client"
 
 import * as React from "react"
-import { AlertCircle, RefreshCw, Upload } from "lucide-react"
+import { Upload } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardFooter } from "@/components/ui/card"
+import { ErrorState } from "@/components/shared/data-states"
 import { DeleteInvoiceDialog } from "@/components/invoices/delete-invoice-dialog"
 import { InvoiceFilters, type InvoiceFiltersValue } from "@/components/invoices/invoice-filters"
 import { InvoicePagination } from "@/components/invoices/invoice-pagination"
@@ -92,8 +94,8 @@ export function InvoiceManager() {
   const isError = invoicesQuery.isError && !data
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <InvoiceFilters
           value={filters}
           onChange={handleFiltersChange}
@@ -107,48 +109,40 @@ export function InvoiceManager() {
         </Button>
       </div>
 
-      {isError ? (
-        <div
-          className="flex flex-col items-center gap-3 rounded-xl border border-dashed py-16 text-center"
-          role="alert"
-        >
-          <AlertCircle className="size-6 text-destructive" />
-          <div>
-            <p className="text-sm font-medium">Couldn&rsquo;t load invoices</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {getApiErrorMessage(invoicesQuery.error)}
-            </p>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => invoicesQuery.refetch()}
-          >
-            <RefreshCw />
-            Try again
-          </Button>
-        </div>
-      ) : (
-        <>
-          <InvoiceTable
-            invoices={invoices}
-            isLoading={isInitialLoading}
-            downloadingId={download.pendingId}
-            onDownload={(invoice) => download.download(invoice.id)}
-            onDelete={(invoice) => setDeleteTarget(invoice)}
-          />
-
-          <InvoicePagination
-            page={currentPage}
-            pages={pages}
-            total={total}
-            pageSize={currentPageSize}
-            onPageChange={setPage}
-            onPageSizeChange={handlePageSizeChange}
-            disabled={isInitialLoading}
-          />
-        </>
-      )}
+      <Card>
+        <CardContent className="px-0">
+          {isError ? (
+            <ErrorState
+              error={invoicesQuery.error}
+              onRetry={() => invoicesQuery.refetch()}
+              className="border-0 bg-transparent"
+            />
+          ) : (
+            <InvoiceTable
+              invoices={invoices}
+              isLoading={isInitialLoading}
+              downloadingId={download.pendingId}
+              onDownload={(invoice) => download.download(invoice.id)}
+              onDelete={(invoice) => setDeleteTarget(invoice)}
+            />
+          )}
+        </CardContent>
+        {!isError && total > 0 && (
+          <CardFooter>
+            <div className="w-full">
+              <InvoicePagination
+                page={currentPage}
+                pages={pages}
+                total={total}
+                pageSize={currentPageSize}
+                onPageChange={setPage}
+                onPageSizeChange={handlePageSizeChange}
+                disabled={isInitialLoading}
+              />
+            </div>
+          </CardFooter>
+        )}
+      </Card>
 
       <UploadInvoiceDialog
         open={uploadOpen}

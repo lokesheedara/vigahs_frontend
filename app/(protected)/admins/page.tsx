@@ -15,7 +15,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { PageHeader } from "@/components/shared/page-header";
-import { EmptyState, ErrorState, LoadingState } from "@/components/shared/data-states";
+import { EmptyState, ErrorState, TableSkeleton } from "@/components/shared/data-states";
 import { ActiveBadge } from "@/components/shared/status-badge";
 import { AdminFormDialog } from "@/components/admins/admin-form-dialog";
 import { ResetPasswordDialog } from "@/components/admins/reset-password-dialog";
@@ -54,7 +54,7 @@ export default function AdminsPage() {
       <Card>
         <CardContent className="px-0">
           {adminsQuery.isLoading ? (
-            <LoadingState label="Loading admins…" />
+            <TableSkeleton headers={["Admin", "Branch", "Status", "Last sign-in", ""]} />
           ) : adminsQuery.isError ? (
             <ErrorState error={adminsQuery.error} onRetry={() => adminsQuery.refetch()} />
           ) : admins.length === 0 ? (
