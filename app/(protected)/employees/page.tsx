@@ -16,6 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { PageHeader } from "@/components/shared/page-header";
+import { PageStagger } from "@/components/shared/page-stagger";
 import { EmptyState, ErrorState, TableSkeleton } from "@/components/shared/data-states";
 import { ActiveBadge } from "@/components/shared/status-badge";
 import { EmployeeFormDialog } from "@/components/employees/employee-form-dialog";
@@ -56,7 +57,7 @@ export default function EmployeesPage() {
   );
 
   return (
-    <div className="space-y-6">
+    <PageStagger className="space-y-6">
       <PageHeader
         title="Employees"
         description={
@@ -157,6 +158,6 @@ export default function EmployeesPage() {
         branches={rootAdmin ? branchesQuery.data ?? [] : undefined}
         lockedBranchId={rootAdmin ? undefined : user?.branch_id ?? undefined}
       />
-    </div>
+    </PageStagger>
   );
 }

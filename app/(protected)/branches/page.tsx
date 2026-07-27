@@ -21,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { PageHeader } from "@/components/shared/page-header";
+import { PageStagger } from "@/components/shared/page-stagger";
 import { EmptyState, ErrorState, TableSkeleton } from "@/components/shared/data-states";
 import { ActiveBadge } from "@/components/shared/status-badge";
 import { BranchFormDialog } from "@/components/branches/branch-form-dialog";
@@ -36,7 +37,7 @@ export default function BranchesPage() {
   const [editing, setEditing] = React.useState<Branch | null>(null);
 
   return (
-    <div className="space-y-6">
+    <PageStagger className="space-y-6">
       <PageHeader
         title="Branches"
         description="Every company location in your organization. Each branch has its own admins and employees."
@@ -132,6 +133,6 @@ export default function BranchesPage() {
         onOpenChange={(open) => !open && setEditing(null)}
         branch={editing ?? undefined}
       />
-    </div>
+    </PageStagger>
   );
 }

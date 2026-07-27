@@ -17,6 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { PageHeader } from "@/components/shared/page-header"
+import { PageStagger } from "@/components/shared/page-stagger"
 import { StatCard } from "@/components/shared/stat-card"
 import { EmptyState, ErrorState, LoadingState } from "@/components/shared/data-states"
 import { ActiveBadge } from "@/components/shared/status-badge"
@@ -46,7 +47,7 @@ export function RootAdminDashboard({ user }: { user: User }) {
     total > 0 ? (part / total) * 100 : 0
 
   return (
-    <div className="space-y-6">
+    <PageStagger className="space-y-6">
       <PageHeader
         title={`Welcome back, ${user.full_name.split(" ")[0]}`}
         description="Organization-wide overview across every branch, admin and employee."
@@ -236,6 +237,6 @@ export function RootAdminDashboard({ user }: { user: User }) {
           </CardContent>
         </Card>
       </div>
-    </div>
+    </PageStagger>
   )
 }

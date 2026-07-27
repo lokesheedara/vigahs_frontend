@@ -15,6 +15,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { PageHeader } from "@/components/shared/page-header";
+import { PageStagger } from "@/components/shared/page-stagger";
 import { EmptyState, ErrorState, TableSkeleton } from "@/components/shared/data-states";
 import { ActiveBadge } from "@/components/shared/status-badge";
 import { AdminFormDialog } from "@/components/admins/admin-form-dialog";
@@ -39,7 +40,7 @@ export default function AdminsPage() {
   const [resetting, setResetting] = React.useState<Admin | null>(null);
 
   return (
-    <div className="space-y-6">
+    <PageStagger className="space-y-6">
       <PageHeader
         title="Branch admins"
         description="Administrators who manage employees and leave within a single branch."
@@ -126,6 +127,6 @@ export default function AdminsPage() {
         onOpenChange={(open) => !open && setResetting(null)}
         admin={resetting}
       />
-    </div>
+    </PageStagger>
   );
 }

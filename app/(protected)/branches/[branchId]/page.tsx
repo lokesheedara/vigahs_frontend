@@ -26,6 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { PageHeader } from "@/components/shared/page-header";
+import { PageStagger } from "@/components/shared/page-stagger";
 import { StatCard } from "@/components/shared/stat-card";
 import { EmptyState, ErrorState, LoadingState } from "@/components/shared/data-states";
 import { ActiveBadge } from "@/components/shared/status-badge";
@@ -83,7 +84,7 @@ export default function BranchDetailPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <PageStagger className="space-y-6">
       <PageHeader
         eyebrow={backLink}
         title={branch.name}
@@ -250,6 +251,6 @@ export default function BranchDetailPage() {
         onOpenChange={setAddEmployeeOpen}
         lockedBranchId={branchId}
       />
-    </div>
+    </PageStagger>
   );
 }

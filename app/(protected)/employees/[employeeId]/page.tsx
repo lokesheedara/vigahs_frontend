@@ -26,6 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { PageHeader } from "@/components/shared/page-header";
+import { PageStagger } from "@/components/shared/page-stagger";
 import { EmptyState, ErrorState, LoadingState } from "@/components/shared/data-states";
 import { ActiveBadge, AttendanceBadge, LeaveTypeBadge } from "@/components/shared/status-badge";
 import { ApplyLeaveDialog } from "@/components/leaves/apply-leave-dialog";
@@ -184,7 +185,7 @@ export default function EmployeeDetailPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <PageStagger className="space-y-6">
       <PageHeader
         eyebrow={backLink}
         title={employee.full_name}
@@ -394,6 +395,6 @@ export default function EmployeeDetailPage() {
         year={year}
         currentAllocation={currentAllocation}
       />
-    </div>
+    </PageStagger>
   );
 }
