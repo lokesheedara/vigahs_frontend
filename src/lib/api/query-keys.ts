@@ -4,6 +4,7 @@
 // invalidation predictable and avoids stringly-typed drift across hooks.
 
 import type { InvoiceListParams } from "@/src/types/invoice";
+import type { VehicleListParams } from "@/src/types/vehicle";
 
 export const queryKeys = {
   /** Current authenticated admin (GET /auth/me). */
@@ -41,5 +42,16 @@ export const queryKeys = {
     list: (params: InvoiceListParams) =>
       [...queryKeys.invoices.all, "list", params] as const,
     detail: (id: string) => [...queryKeys.invoices.all, "detail", id] as const,
+  },
+  vehicleTypes: {
+    all: ["vehicle-types"] as const,
+    list: (activeOnly?: boolean) =>
+      [...queryKeys.vehicleTypes.all, "list", { activeOnly: activeOnly ?? false }] as const,
+  },
+  vehicles: {
+    all: ["vehicles"] as const,
+    list: (params: VehicleListParams) =>
+      [...queryKeys.vehicles.all, "list", params] as const,
+    detail: (id: string) => [...queryKeys.vehicles.all, "detail", id] as const,
   },
 } as const;

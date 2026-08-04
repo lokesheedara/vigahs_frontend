@@ -56,4 +56,17 @@ export const API_ENDPOINTS = {
     /** GET raw file bytes for a single invoice by id */
     DOWNLOAD: (id: string) => `/invoices/${id}/download`,
   },
+  VEHICLE_TYPES: {
+    /**
+     * GET (list, any authenticated user) / POST (create, ROOT_ADMIN only).
+     * There are no update or delete endpoints for vehicle types.
+     */
+    ROOT: '/vehicle-types',
+  },
+  VEHICLES: {
+    /** GET (paginated list) / POST (register) */
+    ROOT: '/vehicles',
+    /** GET / PATCH / DELETE a single vehicle by id */
+    DETAIL: (id: string) => `/vehicles/${id}`,
+  },
 } as const;

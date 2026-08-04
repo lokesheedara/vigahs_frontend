@@ -3,6 +3,8 @@ import {
   FileText,
   LayoutDashboard,
   ShieldCheck,
+  Tags,
+  Truck,
   Users,
   type LucideIcon,
 } from "lucide-react"
@@ -46,6 +48,18 @@ export const NAV_ITEMS: NavItem[] = [
     href: "/invoices",
     icon: FileText,
     matchNested: true,
+  },
+  {
+    label: "Vehicles",
+    href: "/vehicles",
+    icon: Truck,
+    matchNested: true,
+  },
+  {
+    // Types are org-wide and visible to everyone; only ROOT_ADMIN can add one.
+    label: "Vehicle types",
+    href: "/vehicle-types",
+    icon: Tags,
   },
 ]
 

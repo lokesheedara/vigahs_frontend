@@ -51,3 +51,17 @@ export function getApiErrorMessage(
 
   return fallback;
 }
+
+/**
+ * HTTP status of a failed request, or `undefined` for network/timeout errors
+ * and non-axios throwables. Use it to route an error to the right place — e.g.
+ * showing a 409 conflict inline on the offending field instead of in a toast.
+ */
+export function getApiErrorStatus(error: unknown): number | undefined {
+  return error instanceof AxiosError ? error.response?.status : undefined;
+}
+
+/** Whether the request failed with 409 Conflict (a duplicate record). */
+export function isConflictError(error: unknown): boolean {
+  return getApiErrorStatus(error) === 409;
+}
