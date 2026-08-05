@@ -18,7 +18,7 @@ export interface APIClientConfig {
 }
 
 const API_CONFIG: APIClientConfig = {
-  baseURL: 'http://localhost:8000/api/v1',
+  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000/api/v1',
   timeout: 30000, // 30 seconds
   headers: {
     'Content-Type': 'application/json',

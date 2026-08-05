@@ -14,7 +14,8 @@ import type { TokenResponse } from '@/src/types/auth';
 const TOKEN_MANAGER_CONFIG = {
   MAX_QUEUE_SIZE: 10,
   REFRESH_TIMEOUT_MS: 10000, // 10 seconds
-  BASE_URL: 'http://localhost:8000/api/v1',
+  BASE_URL:
+    process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000/api/v1',
 } as const;
 
 /**
