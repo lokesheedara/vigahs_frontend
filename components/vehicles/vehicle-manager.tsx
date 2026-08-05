@@ -18,7 +18,7 @@ import { useVehicleTypes } from "@/src/hooks/use-vehicle-types"
 import { useDeleteVehicle, useVehicles } from "@/src/hooks/use-vehicles"
 import { getApiErrorMessage } from "@/src/lib/api/errors"
 import { isRootAdmin } from "@/src/lib/auth/roles"
-import { vehicleTypeNameLookup } from "@/src/lib/vehicles/format"
+import { typeNameLookup } from "@/src/lib/format"
 import type { Vehicle, VehicleListParams } from "@/src/types/vehicle"
 
 const DEFAULT_PAGE_SIZE = 20
@@ -90,7 +90,7 @@ export function VehicleManager() {
   }
 
   const typeName = React.useMemo(
-    () => vehicleTypeNameLookup(allTypesQuery.data),
+    () => typeNameLookup(allTypesQuery.data),
     [allTypesQuery.data],
   )
 

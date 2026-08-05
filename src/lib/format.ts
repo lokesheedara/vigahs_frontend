@@ -45,6 +45,60 @@ export function formatRelative(value: string | null | undefined): string {
   return formatDate(value);
 }
 
+const moneyFormatter = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/**
+ * Format a money amount for display, e.g. "4500.50" -> "₹4,500.50".
+ *
+ * Every money field in this API is a server-side Decimal and therefore arrives
+ * as a *string*. It is handed to `Intl.NumberFormat` as-is: the formatter accepts
+ * decimal strings and formats them exactly, with no float rounding in between.
+ * Never parse the value into state that is later sent back to the API.
+ */
+export function formatMoney(value: string | null | undefined): string {
+  if (value === null || value === undefined || value.trim() === "") return "—";
+  try {
+    return moneyFormatter.format(value as unknown as number);
+  } catch {
+    // Anything the formatter rejects is shown verbatim rather than swallowed.
+    return value;
+  }
+}
+
+/**
+ * Format a vehicle/inventory EMI instalment. Kept as its own name because that
+ * is what the field means at the call sites; the formatting is plain money.
+ */
+export function formatEmiAmount(value: string | null | undefined): string {
+  return formatMoney(value);
+}
+
+/** "Honda Activa", or a single value, or "—" when both are missing. */
+export function formatMakeModel(
+  make: string | null | undefined,
+  model: string | null | undefined
+): string {
+  const parts = [make, model].filter((part): part is string => Boolean(part && part.trim()));
+  return parts.length > 0 ? parts.join(" ") : "—";
+}
+
+/**
+ * Build an `id` -> `name` lookup for a shared type list (vehicle types,
+ * inventory types, ...). Records only carry the type's id, so the types list is
+ * what resolves it for display.
+ */
+export function typeNameLookup(
+  types: { id: string; name: string }[] | undefined
+): (id: string) => string {
+  const byId = new Map((types ?? []).map((type) => [type.id, type.name]));
+  return (id: string) => byId.get(id) ?? "—";
+}
+
 /** Build initials (max 2 chars) from a full name. */
 export function initials(name: string | null | undefined): string {
   if (!name) return "?";

@@ -1,6 +1,8 @@
 // test/fixtures/vehicles.ts
-import type { Branch } from '@/src/types/domain';
 import type { Vehicle, VehicleType } from '@/src/types/vehicle';
+
+// Branches are shared with the inventory fixtures.
+export { BRANCHES } from './branches';
 
 export const BIKE_TYPE: VehicleType = {
   id: 'type-bike',
@@ -25,23 +27,6 @@ export const RETIRED_TYPE: VehicleType = {
   is_active: false,
   created_at: '2026-01-04T10:00:00+05:30',
 };
-
-export const BRANCHES: Branch[] = [
-  {
-    id: 'branch-1',
-    name: 'Bengaluru HQ',
-    address: '1 MG Road, Bengaluru',
-    is_active: true,
-    created_at: '2026-01-01T10:00:00+05:30',
-  },
-  {
-    id: 'branch-2',
-    name: 'Mysuru Depot',
-    address: '5 Sayyaji Rao Rd, Mysuru',
-    is_active: true,
-    created_at: '2026-01-01T10:00:00+05:30',
-  },
-];
 
 /**
  * A fully populated vehicle. Every nullable field carries a value so a patch test

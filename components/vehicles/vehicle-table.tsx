@@ -20,8 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { ActiveBadge } from "@/components/shared/status-badge"
-import { formatDate } from "@/src/lib/format"
-import { formatEmiAmount, formatMakeModel } from "@/src/lib/vehicles/format"
+import { formatDate, formatEmiAmount, formatMakeModel } from "@/src/lib/format"
 import type { Vehicle } from "@/src/types/vehicle"
 
 const COLUMN_COUNT = 8

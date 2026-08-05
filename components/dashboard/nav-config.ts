@@ -1,4 +1,5 @@
 import {
+  Boxes,
   Building2,
   FileText,
   LayoutDashboard,
@@ -6,6 +7,7 @@ import {
   Tags,
   Truck,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react"
 
@@ -50,6 +52,12 @@ export const NAV_ITEMS: NavItem[] = [
     matchNested: true,
   },
   {
+    label: "Petty cash",
+    href: "/petty-cash",
+    icon: Wallet,
+    matchNested: true,
+  },
+  {
     label: "Vehicles",
     href: "/vehicles",
     icon: Truck,
@@ -59,6 +67,18 @@ export const NAV_ITEMS: NavItem[] = [
     // Types are org-wide and visible to everyone; only ROOT_ADMIN can add one.
     label: "Vehicle types",
     href: "/vehicle-types",
+    icon: Tags,
+  },
+  {
+    label: "Inventory",
+    href: "/inventories",
+    icon: Boxes,
+    matchNested: true,
+  },
+  {
+    // Org-wide, same as vehicle types: visible to all, ROOT_ADMIN can add.
+    label: "Inventory types",
+    href: "/inventory-types",
     icon: Tags,
   },
 ]

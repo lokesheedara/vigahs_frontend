@@ -3,7 +3,12 @@
 // Centralized React Query key factory. Keeping keys in one place makes cache
 // invalidation predictable and avoids stringly-typed drift across hooks.
 
+import type { InventoryItemListParams } from "@/src/types/inventory";
 import type { InvoiceListParams } from "@/src/types/invoice";
+import type {
+  PettyCashBalanceParams,
+  PettyCashEntryListParams,
+} from "@/src/types/petty-cash";
 import type { VehicleListParams } from "@/src/types/vehicle";
 
 export const queryKeys = {
@@ -53,5 +58,26 @@ export const queryKeys = {
     list: (params: VehicleListParams) =>
       [...queryKeys.vehicles.all, "list", params] as const,
     detail: (id: string) => [...queryKeys.vehicles.all, "detail", id] as const,
+  },
+  inventoryTypes: {
+    all: ["inventory-types"] as const,
+    list: (activeOnly?: boolean) =>
+      [...queryKeys.inventoryTypes.all, "list", { activeOnly: activeOnly ?? false }] as const,
+  },
+  inventories: {
+    all: ["inventories"] as const,
+    list: (params: InventoryItemListParams) =>
+      [...queryKeys.inventories.all, "list", params] as const,
+    detail: (id: string) => [...queryKeys.inventories.all, "detail", id] as const,
+  },
+  pettyCash: {
+    // `balance` lives under the same root as the lists, so invalidating `all`
+    // after a mutation refreshes the totals along with the table.
+    all: ["petty-cash"] as const,
+    list: (params: PettyCashEntryListParams) =>
+      [...queryKeys.pettyCash.all, "list", params] as const,
+    detail: (id: string) => [...queryKeys.pettyCash.all, "detail", id] as const,
+    balance: (params: PettyCashBalanceParams) =>
+      [...queryKeys.pettyCash.all, "balance", params] as const,
   },
 } as const;

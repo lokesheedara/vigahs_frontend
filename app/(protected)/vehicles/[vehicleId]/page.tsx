@@ -22,8 +22,12 @@ import { useVehicleTypes } from "@/src/hooks/use-vehicle-types";
 import { useDeleteVehicle, useVehicle } from "@/src/hooks/use-vehicles";
 import { getApiErrorMessage, getApiErrorStatus } from "@/src/lib/api/errors";
 import { isRootAdmin } from "@/src/lib/auth/roles";
-import { formatDate, formatDateTime } from "@/src/lib/format";
-import { formatEmiAmount, vehicleTypeNameLookup } from "@/src/lib/vehicles/format";
+import {
+  formatDate,
+  formatDateTime,
+  formatEmiAmount,
+  typeNameLookup,
+} from "@/src/lib/format";
 
 /** Label + value row for the details list. */
 function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
@@ -68,7 +72,7 @@ export default function VehicleDetailPage() {
   });
 
   const typeName = React.useMemo(
-    () => vehicleTypeNameLookup(allTypesQuery.data),
+    () => typeNameLookup(allTypesQuery.data),
     [allTypesQuery.data],
   );
 

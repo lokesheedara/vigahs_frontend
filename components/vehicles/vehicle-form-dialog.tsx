@@ -366,7 +366,7 @@ export function VehicleFormDialog({
               label="EMI per month"
               htmlFor="vehicle-emi"
               error={errors.emi_per_month?.message}
-              hint="Rupees, e.g. 4500.50"
+              hint="SGD, e.g. 4500"
             >
               <Input
                 id="vehicle-emi"

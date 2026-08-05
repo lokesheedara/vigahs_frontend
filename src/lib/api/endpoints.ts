@@ -69,4 +69,28 @@ export const API_ENDPOINTS = {
     /** GET / PATCH / DELETE a single vehicle by id */
     DETAIL: (id: string) => `/vehicles/${id}`,
   },
+  INVENTORY_TYPES: {
+    /**
+     * GET (list, any authenticated user) / POST (create, ROOT_ADMIN only).
+     * There are no update or delete endpoints for inventory types.
+     */
+    ROOT: '/inventory-types',
+  },
+  INVENTORIES: {
+    /** GET (paginated list) / POST (register an item) */
+    ROOT: '/inventories',
+    /** GET / PATCH / DELETE a single inventory item by id */
+    DETAIL: (id: string) => `/inventories/${id}`,
+  },
+  PETTY_CASH: {
+    /** GET (paginated list) / POST (record a CREDIT or DEBIT) */
+    ROOT: '/petty-cash',
+    /**
+     * GET per-branch totals. Declared before the `{entry_id}` route on the
+     * server, so "balance" is never mistaken for an id.
+     */
+    BALANCE: '/petty-cash/balance',
+    /** GET / PATCH / DELETE a single entry by id */
+    DETAIL: (id: string) => `/petty-cash/${id}`,
+  },
 } as const;
