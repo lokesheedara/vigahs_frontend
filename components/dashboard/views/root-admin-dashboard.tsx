@@ -1,13 +1,12 @@
 "use client"
 
 import Link from "next/link"
-import { ActivityIcon, ArrowRightIcon, Building2, ShieldCheck, Users } from "lucide-react"
+import { Building2, ShieldCheck } from "lucide-react"
 
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { Meter } from "@/components/shared/meter"
 import {
   Table,
   TableBody,
@@ -16,122 +15,31 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { PageHeader } from "@/components/shared/page-header"
 import { PageStagger } from "@/components/shared/page-stagger"
-import { StatCard } from "@/components/shared/stat-card"
 import { EmptyState, ErrorState, LoadingState } from "@/components/shared/data-states"
 import { ActiveBadge } from "@/components/shared/status-badge"
 import { useBranches } from "@/src/hooks/use-branches"
 import { useAdmins } from "@/src/hooks/use-admins"
-import { useEmployees } from "@/src/hooks/use-employees"
 import { formatDate, formatRelative, initials } from "@/src/lib/format"
-import type { User } from "@/src/types/auth"
 
-function statValue(count: number | undefined, isError: boolean) {
-  if (isError) return "—"
-  return count ?? 0
-}
-
-export function RootAdminDashboard({ user }: { user: User }) {
+/** Organisation-wide overview under the launcher: branches and recent admins. */
+export function RootAdminDashboard() {
   const branchesQuery = useBranches()
   const adminsQuery = useAdmins()
-  const employeesQuery = useEmployees()
 
   const branches = branchesQuery.data ?? []
   const admins = adminsQuery.data ?? []
-  const employees = employeesQuery.data ?? []
-  const activeBranches = branches.filter((b) => b.is_active).length
-  const activeAdmins = admins.filter((a) => a.is_active).length
-  const activeEmployees = employees.filter((e) => e.is_active).length
-  const ratio = (part: number, total: number) =>
-    total > 0 ? (part / total) * 100 : 0
 
   return (
     <PageStagger className="space-y-6">
-      <PageHeader
-        title={`Welcome back, ${user.full_name.split(" ")[0]}`}
-        description="Organization-wide overview across every branch, admin and employee."
-      />
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <StatCard
-          label="Branches"
-          value={statValue(branches.length, branchesQuery.isError)}
-          hint={`${activeBranches} active`}
-          icon={Building2}
-          accent="sky"
-          loading={branchesQuery.isLoading}
-        />
-        <StatCard
-          label="Branch admins"
-          value={statValue(admins.length, adminsQuery.isError)}
-          hint={`${admins.filter((a) => a.is_active).length} active`}
-          icon={ShieldCheck}
-          accent="violet"
-          loading={adminsQuery.isLoading}
-        />
-        <StatCard
-          label="Employees"
-          value={statValue(employeesQuery.data?.length, employeesQuery.isError)}
-          hint="Across all branches"
-          icon={Users}
-          accent="emerald"
-          loading={employeesQuery.isLoading}
-        />
-      </div>
-
-      {/* Fleet at a glance — live active-ratio meters */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ActivityIcon className="size-4 text-primary" />
-            Fleet at a glance
-          </CardTitle>
-          <CardAction>
-            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-              <span className="size-1.5 rounded-full bg-emerald-500" />
-              Live
-            </span>
-          </CardAction>
-        </CardHeader>
-        <Separator />
-        <CardContent className="grid gap-5 pt-4 sm:grid-cols-3">
-          <Meter
-            label="Active branches"
-            tone="primary"
-            value={ratio(activeBranches, branches.length)}
-            valueLabel={
-              branchesQuery.isError ? "—" : `${activeBranches}/${branches.length}`
-            }
-          />
-          <Meter
-            label="Active admins"
-            tone="violet"
-            value={ratio(activeAdmins, admins.length)}
-            valueLabel={
-              adminsQuery.isError ? "—" : `${activeAdmins}/${admins.length}`
-            }
-          />
-          <Meter
-            label="Active employees"
-            tone="emerald"
-            value={ratio(activeEmployees, employees.length)}
-            valueLabel={
-              employeesQuery.isError ? "—" : `${activeEmployees}/${employees.length}`
-            }
-          />
-        </CardContent>
-      </Card>
-
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         {/* Branches */}
         <Card className="lg:col-span-3">
           <CardHeader>
             <CardTitle>Branches</CardTitle>
             <CardAction>
-              <Button variant="ghost" size="sm" render={<Link href="/branches" />}>
-                Manage
-                <ArrowRightIcon />
+              <Button variant="outline" size="sm" render={<Link href="/branches" />}>
+                Manage branches
               </Button>
             </CardAction>
           </CardHeader>
@@ -194,9 +102,8 @@ export function RootAdminDashboard({ user }: { user: User }) {
           <CardHeader>
             <CardTitle>Recent admins</CardTitle>
             <CardAction>
-              <Button variant="ghost" size="sm" render={<Link href="/admins" />}>
-                View all
-                <ArrowRightIcon />
+              <Button variant="outline" size="sm" render={<Link href="/admins" />}>
+                All admins
               </Button>
             </CardAction>
           </CardHeader>

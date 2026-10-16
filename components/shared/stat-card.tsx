@@ -19,11 +19,11 @@ interface StatCardProps {
 }
 
 const ACCENTS: Record<NonNullable<StatCardProps["accent"]>, string> = {
-  primary: "bg-primary/10 text-primary ring-primary/20",
-  sky: "bg-sky-500/12 text-sky-600 ring-sky-500/20 dark:text-sky-300",
-  emerald: "bg-emerald-500/12 text-emerald-600 ring-emerald-500/20 dark:text-emerald-300",
-  amber: "bg-amber-500/15 text-amber-600 ring-amber-500/20 dark:text-amber-300",
-  violet: "bg-violet-500/12 text-violet-600 ring-violet-500/20 dark:text-violet-300",
+  primary: "bg-accent text-primary ring-primary/10",
+  sky: "bg-accent text-primary ring-primary/10",
+  emerald: "bg-emerald-50 text-emerald-700 ring-emerald-600/10 dark:bg-emerald-400/10 dark:text-emerald-300",
+  amber: "bg-amber-50 text-amber-700 ring-amber-600/15 dark:bg-amber-400/10 dark:text-amber-300",
+  violet: "bg-secondary text-secondary-foreground ring-border",
 }
 
 export function StatCard({
@@ -39,18 +39,18 @@ export function StatCard({
   return (
     <Card
       className={cn(
-        "brand-panel gap-0 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:brand-ring",
+        "gap-0",
         className
       )}
     >
       <div className="flex items-start justify-between gap-3 px-(--card-spacing)">
-        <div className="min-w-0 space-y-2">
-          <p className="text-sm font-medium text-muted-foreground">{label}</p>
+        <div className="min-w-0 space-y-2.5">
+          <p className="text-[0.8125rem] font-medium text-muted-foreground">{label}</p>
           {loading ? (
             <Skeleton className="h-8 w-16" />
           ) : (
             <div className="flex items-baseline gap-2">
-              <p className="font-heading text-3xl font-semibold tracking-tight tabular-nums">
+              <p className="font-heading text-[1.75rem] leading-none font-semibold tracking-tight tabular-nums">
                 {value}
               </p>
               {trend && (
@@ -79,11 +79,11 @@ export function StatCard({
         {Icon && (
           <span
             className={cn(
-              "flex size-10 shrink-0 items-center justify-center rounded-xl ring-1",
+              "flex size-9 shrink-0 items-center justify-center rounded-lg ring-1",
               ACCENTS[accent]
             )}
           >
-            <Icon className="size-5" />
+            <Icon className="size-[1.125rem]" strokeWidth={1.75} />
           </span>
         )}
       </div>

@@ -1,14 +1,15 @@
 import { AuthHero } from "@/components/auth/auth-hero";
+import { BrandMark } from "@/components/shared/brand-mark";
+import { ChartContours } from "@/components/shared/chart-contours";
 
 /**
  * Auth Layout Wrapper
  *
- * Immersive split-screen shell for authentication pages, themed for a
- * multi-company shipping/fleet operator:
- * - Left: branded, animated "command bridge" hero (>= lg screens)
- * - Right: the auth card (login form, etc.), vertically centered
- * - A single maritime "chart" scene spans the whole viewport so the card
- *   reads as glass sitting on the same surface as the hero.
+ * Split screen for authentication pages:
+ * - Left (lg and up): the navy chart panel with the brand and what the
+ *   console covers.
+ * - Right: the auth form on a plain surface that follows the app theme.
+ * - Below lg the chart panel shrinks to a brand band above the form.
  *
  * Validates: Requirements 9.1-9.5
  * - 9.1: Full-viewport container with centered content
@@ -22,14 +23,23 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="dark auth-scene relative min-h-screen w-full overflow-x-hidden text-white">
-      {/* Full-bleed maritime command-bridge hero */}
-      <AuthHero />
+    <div className="grid min-h-screen w-full bg-card lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <div className="hidden lg:block">
+        <AuthHero />
+      </div>
 
-      {/* Floating auth card — over the hero, right-aligned on desktop and
-          centered on smaller screens. */}
-      <div className="relative z-20 flex min-h-screen items-center justify-center px-4 py-10 sm:px-6 lg:justify-end lg:px-12 xl:px-20 2xl:px-40">
-        <div className="w-full max-w-[420px] 2xl:max-w-[464px]">{children}</div>
+      <div className="flex min-h-screen flex-col">
+        {/* Brand band — stands in for the chart panel on small screens */}
+        <div className="chart-panel relative isolate overflow-hidden px-5 py-5 lg:hidden">
+          <div className="chart-graticule absolute inset-0 -z-10" aria-hidden="true" />
+          <ChartContours className="absolute inset-0 -z-10 h-full w-full" />
+          <BrandMark tone="ink" size={40} />
+        </div>
+        <div className="h-0.5 bg-signal" aria-hidden="true" />
+
+        <div className="flex flex-1 justify-center px-5 pt-10 pb-12 sm:px-10 sm:pt-16 lg:items-center lg:py-12">
+          <div className="w-full max-w-[400px]">{children}</div>
+        </div>
       </div>
     </div>
   );

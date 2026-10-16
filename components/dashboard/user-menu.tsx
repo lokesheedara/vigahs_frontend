@@ -27,7 +27,7 @@ export function UserMenu() {
         aria-label="Open account menu"
       >
         <Avatar className="size-9 ring-1 ring-border">
-          <AvatarFallback className="bg-primary/10 text-primary">
+          <AvatarFallback className="bg-ink font-medium text-white">
             {initials(user.full_name)}
           </AvatarFallback>
         </Avatar>

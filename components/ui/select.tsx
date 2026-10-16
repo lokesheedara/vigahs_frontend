@@ -57,7 +57,7 @@ export function Select({
         aria-label={ariaLabel}
         aria-invalid={ariaInvalid}
         className={cn(
-          "flex h-8 w-full items-center justify-between gap-2 rounded-lg border border-input bg-transparent px-2.5 py-1 text-sm outline-none transition-colors select-none",
+          "flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-input bg-card px-3 py-1 shadow-raised text-sm outline-none transition-colors select-none",
           "hover:not-data-disabled:bg-muted/40 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
           "data-disabled:cursor-not-allowed data-disabled:opacity-50",
           "aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20",
@@ -85,7 +85,7 @@ export function Select({
         >
           <SelectPrimitive.Popup
             className={cn(
-              "max-h-[min(var(--available-height),20rem)] min-w-[var(--anchor-width)] origin-[var(--transform-origin)] overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg shadow-black/10",
+              "max-h-[min(var(--available-height),20rem)] min-w-[var(--anchor-width)] origin-[var(--transform-origin)] overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-float",
               "transition-[transform,opacity] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0"
             )}
           >
