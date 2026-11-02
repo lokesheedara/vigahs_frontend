@@ -8,7 +8,7 @@ import { clients, company, facts, values, whyChooseUs } from "@/content/company"
 export const metadata = {
   title: "About",
   description:
-    "Vigahs Marine Technologies, established in 2005: Singapore specialists in rigging and testing for the marine, offshore and oil & gas industries.",
+    "Vigahs Technologies, established in 2005: Singapore specialists in rigging and testing for the marine, offshore and oil & gas industries.",
 };
 
 export default function AboutPage() {

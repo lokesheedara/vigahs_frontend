@@ -25,7 +25,7 @@ export function SiteLogo({ className }: { className?: string }) {
       />
       <span className="leading-none">
         <span className="block font-display text-[15px] font-bold tracking-[0.04em]">VIGAHS</span>
-        <span className="mt-1 block text-[11px] text-mist">Marine Technologies</span>
+        <span className="mt-1 block text-[11px] text-mist">Technologies Pte Ltd</span>
       </span>
     </Link>
   );

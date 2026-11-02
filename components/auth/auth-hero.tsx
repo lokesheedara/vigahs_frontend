@@ -32,7 +32,7 @@ export function AuthHero() {
         </p>
       </div>
 
-      <p className="mt-14 text-xs text-mist/70">Vigahs Marine Technologies</p>
+      <p className="mt-14 text-xs text-mist/70">Vigahs Technologies</p>
     </div>
   );
 }

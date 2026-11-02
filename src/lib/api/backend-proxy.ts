@@ -59,7 +59,14 @@ export function forwardResponseHeaders(upstream: Headers, origin: string): Heade
   return headers;
 }
 
-/** Forward one request to the backend and relay its response. */
+/**
+ * Forward one request to the backend and relay its response.
+ *
+ * Redirects are followed here, server-side. FastAPI answers `/employees` with
+ * a 307 to `/employees/`, and Next.js strips trailing slashes, so relaying the
+ * redirect to the browser would loop forever. The body is buffered (uploads
+ * are capped at a few MB by the backend) so it can be re-sent on a 307/308.
+ */
 export async function proxyToBackend(request: Request): Promise<Response> {
   const origin = backendOrigin();
   const hasBody = !BODYLESS_METHODS.has(request.method);
@@ -69,12 +76,10 @@ export async function proxyToBackend(request: Request): Promise<Response> {
     upstream = await fetch(upstreamUrl(request.url, origin), {
       method: request.method,
       headers: forwardRequestHeaders(request.headers, request.url),
-      body: hasBody ? request.body : undefined,
-      // Stream uploads through instead of buffering them in memory.
-      ...(hasBody ? { duplex: 'half' } : {}),
-      redirect: 'manual',
+      body: hasBody ? await request.arrayBuffer() : undefined,
+      redirect: 'follow',
       cache: 'no-store',
-    } as RequestInit);
+    });
   } catch {
     return Response.json({ detail: 'The server could not reach the backend. Please try again shortly.' }, { status: 502 });
   }

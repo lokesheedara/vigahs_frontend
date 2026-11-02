@@ -1,5 +1,5 @@
 /**
- * Real company content for Vigahs Marine Technologies Pte Ltd.
+ * Real company content for Vigahs Technologies Pte Ltd.
  * Source: https://www.vigahs.com.sg/ (fetched 2026-10-28), wording cleaned for grammar.
  *
  * IMPORTANT: the live site presents Vigahs as a RIGGING & TESTING company
@@ -14,12 +14,12 @@ const BASE = "https://www.vigahs.com.sg";
 
 export const company = {
   name: "Vigahs",
-  legalName: "Vigahs Marine Technologies Pte Ltd",
+  legalName: "Vigahs Technologies Pte Ltd",
   tagline: "Rigging and testing solutions for the marine, offshore and oil & gas industries.",
   shortDescription:
-    "Vigahs Marine Technologies is a Singapore team of specialists offering rigging and testing solutions, from load testing of up to 1,500 tons to certified lifting equipment, rigging, spooling and MOM certification.",
+    "Vigahs Technologies is a Singapore team of specialists offering rigging and testing solutions, from load testing of up to 1,500 tons to certified lifting equipment, rigging, spooling and MOM certification.",
   longDescription: [
-    "Established in 2005, Vigahs Marine Technologies Pte Ltd is a team of specialists with extensive expertise and comprehensive knowledge, offering rigging and testing solutions mainly to the marine oil and gas industry, both onshore and offshore.",
+    "Established in 2005, Vigahs Technologies Pte Ltd is a team of specialists with extensive expertise and comprehensive knowledge, offering rigging and testing solutions mainly to the marine oil and gas industry, both onshore and offshore.",
     "Our clients include shipyards, ship owners and operators, oil and gas companies and government agencies. We serve Singapore, Malaysia, Indonesia and Thailand, and have extended our work into Korea and China.",
     "We maintain a large inventory of equipment with load testing capacity of up to 1,500 tons, and we aim to expand that capability further.",
     "Our culture is built on professionalism, innovation and service, and our staff turnover is among the lowest in the industry.",
@@ -290,7 +290,7 @@ export const navigation = [
 
 // Image notes: file content was not visually inspected; descriptions come from page context/filenames.
 export const imageUrls = [
-  { url: `${BASE}/wp-content/uploads/2024/03/logo-1.png`, note: "Company logo (alt: Vigahs Marine Technologies Pte Ltd); colours not described in fetched content" },
+  { url: `${BASE}/wp-content/uploads/2024/03/logo-1.png`, note: "Company logo (alt: Vigahs Technologies Pte Ltd); colours not described in fetched content" },
   { url: `${BASE}/wp-content/uploads/2019/11/WhatsApp-Image-2024-04-12-at-02.52.12-20-771x500.jpeg`, note: "Hero image of Load Testing service (also 370x270 card)" },
   { url: `${BASE}/wp-content/uploads/2019/11/e99b0f7c-2071-4f7a-91ef-2ec5e27830a3-1140x500.jpeg`, note: "Hero image of Supply & Rental of Certified Equipment" },
   { url: `${BASE}/wp-content/uploads/2024/03/slider_560a8a371eb17-1140x500.jpg`, note: "Hero image of Rigging Works" },
