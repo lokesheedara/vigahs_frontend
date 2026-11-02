@@ -2,15 +2,14 @@
 import { useState, useCallback } from 'react';
 import axios from 'axios';
 import { useAuthStore, selectIsAuthenticated } from '@/src/stores/auth-store';
+import { useBranchScopeStore } from '@/src/stores/branch-scope-store';
+import { API_BASE_URL } from '@/src/lib/api/base-url';
 import { API_ENDPOINTS } from '@/src/lib/api/endpoints';
 import type { User, TokenResponse } from '@/src/types/auth';
 
 /** Logout timeout in milliseconds (10 seconds) */
 const LOGOUT_TIMEOUT_MS = 10000;
 
-/** API base URL */
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000/api/v1';
 
 /**
  * Return type for the useAuth hook
@@ -136,6 +135,8 @@ export function useAuth(): UseAuthReturn {
       // Always clear auth state and redirect, regardless of API result
       // Validates: Requirement 8.3 - Clear all tokens and user data from memory and storage
       storeClearAuth();
+      // Drop a root admin's "view as branch" choice with the session.
+      useBranchScopeStore.getState().clear();
       
       // Reset loading state
       setIsLoggingOut(false);
@@ -155,6 +156,7 @@ export function useAuth(): UseAuthReturn {
    */
   const clearAuth = useCallback((): void => {
     storeClearAuth();
+    useBranchScopeStore.getState().clear();
   }, [storeClearAuth]);
 
   return {

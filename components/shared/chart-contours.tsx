@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils"
 
 /**
- * Bathymetric contour artwork for the navy chart panels (login, dashboard).
+ * Bathymetric contour artwork for dark hero panels.
  *
  * Each shoal is a family of closed depth lines: concentric rings whose radius
  * wobbles with a few low-frequency sines, so they read as hand-surveyed rather
@@ -97,7 +97,7 @@ export function ChartContours({
       aria-hidden="true"
       viewBox="0 0 1000 500"
       preserveAspectRatio="xMaxYMid slice"
-      className={cn("pointer-events-none text-white", className)}
+      className={cn("pointer-events-none text-sea", className)}
       style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
       fill="none"
     >

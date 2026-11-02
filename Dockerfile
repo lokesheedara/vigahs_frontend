@@ -44,5 +44,7 @@ USER nextjs
 EXPOSE 3000
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
+# Backend the /api/v1 proxy forwards to (the compose service); override per host.
+ENV API_INTERNAL_URL=http://api:8000
 
 CMD ["node", "server.js"]

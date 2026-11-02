@@ -8,6 +8,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
+    // MSW handlers mock the backend at this absolute address.
+    env: { NEXT_PUBLIC_API_BASE_URL: 'http://localhost:8000/api/v1' },
     include: ['**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
     exclude: ['node_modules', '.next', 'dist'],
     coverage: {

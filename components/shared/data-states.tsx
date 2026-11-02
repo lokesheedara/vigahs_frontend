@@ -15,6 +15,9 @@ import {
 } from "@/components/ui/table"
 import { getApiErrorMessage } from "@/src/lib/api/errors"
 
+/** Round white icon plate shown above an empty or error message. */
+const STATE_ICON = "flex size-12 items-center justify-center rounded-full bg-card shadow-raised"
+
 /** Centered inline spinner for loading regions. */
 export function LoadingState({
   label = "Loading…",
@@ -30,7 +33,7 @@ export function LoadingState({
         className
       )}
     >
-      <Spinner className="size-6 text-muted-foreground" />
+      <Spinner className="size-6" />
       <span>{label}</span>
     </div>
   )
@@ -92,15 +95,15 @@ export function ErrorState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-destructive/30 bg-destructive/5 py-14 text-center",
+        "flex flex-col items-center justify-center gap-3 rounded-xl bg-alarm/[0.04] px-6 py-14 text-center",
         className
       )}
     >
-      <span className="flex size-11 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+      <span className={cn(STATE_ICON, "text-alarm")}>
         <AlertTriangleIcon className="size-5" />
       </span>
       <div className="space-y-1">
-        <p className="text-sm font-medium text-foreground">Something went wrong</p>
+        <p className="text-[0.9375rem] font-medium text-foreground">Something went wrong</p>
         <p className="max-w-sm text-sm text-muted-foreground">
           {getApiErrorMessage(error)}
         </p>
@@ -131,15 +134,15 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border py-14 text-center",
+        "flex flex-col items-center justify-center gap-3 rounded-xl bg-overlay/[0.025] px-6 py-14 text-center",
         className
       )}
     >
-      <span className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
+      <span className={cn(STATE_ICON, "text-foreground")}>
         <Icon className="size-5" />
       </span>
       <div className="space-y-1">
-        <p className="text-sm font-medium text-foreground">{title}</p>
+        <p className="text-[0.9375rem] font-medium text-foreground">{title}</p>
         {description && (
           <p className="max-w-sm text-sm text-muted-foreground">{description}</p>
         )}

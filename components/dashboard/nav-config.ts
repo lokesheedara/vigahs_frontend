@@ -13,7 +13,7 @@ import {
 
 import type { UserRole } from "@/src/types/auth"
 
-/** Launcher sections, in the order they appear on the dashboard. */
+/** Sidebar sections, in the order they appear. */
 export const MODULE_GROUPS = [
   { id: "operations", label: "Operations" },
   { id: "finance", label: "Finance" },
@@ -23,7 +23,7 @@ export const MODULE_GROUPS = [
 
 export type ModuleGroupId = (typeof MODULE_GROUPS)[number]["id"]
 
-/** Keys into `useModuleCounts()` for the live count on a tile. */
+/** Keys into `useModuleCounts()` for the live count beside a nav item. */
 export type ModuleCountKey =
   | "branches"
   | "admins"
@@ -32,16 +32,21 @@ export type ModuleCountKey =
   | "inventory"
   | "invoices"
 
+/** Keys into `useWatchScans().signals` for an attention badge beside a nav item. */
+export type AttentionKey = "fleet" | "stock"
+
 export interface NavItem {
   label: string
   href: string
   icon: LucideIcon
-  /** One line on what the module is for, shown on the launcher tile. */
+  /** One line on what the module is for (command palette hint). */
   description?: string
-  /** Launcher section. Items without a group (the dashboard) are not tiles. */
+  /** Sidebar section. Items without a group (the dashboard) sit above them. */
   group?: ModuleGroupId
-  /** Live record count shown on the tile. */
+  /** Live record count shown beside the item. */
   countKey?: ModuleCountKey
+  /** Attention badge (inspections due, low stock) shown beside the item. */
+  attentionKey?: AttentionKey
   /** Roles allowed to see this item. Omit = all authenticated roles. */
   roles?: UserRole[]
   /** Match nested routes (e.g. /employees/[id]) for active styling. */
@@ -57,6 +62,7 @@ export const NAV_ITEMS: NavItem[] = [
     description: "Fleet register, EMIs and inspections",
     group: "operations",
     countKey: "vehicles",
+    attentionKey: "fleet",
     matchNested: true,
   },
   {
@@ -66,6 +72,7 @@ export const NAV_ITEMS: NavItem[] = [
     description: "Stock items, quantities and costs",
     group: "operations",
     countKey: "inventory",
+    attentionKey: "stock",
     matchNested: true,
   },
   {
@@ -137,8 +144,8 @@ export function navItemsForRole(role: UserRole | undefined): NavItem[] {
   return NAV_ITEMS.filter((item) => !item.roles || (role && item.roles.includes(role)))
 }
 
-/** Launcher sections for a role, skipping any section left empty by role filtering. */
-export function launcherGroupsForRole(role: UserRole | undefined) {
+/** Sidebar sections for a role, skipping any section left empty by role filtering. */
+export function navGroupsForRole(role: UserRole | undefined) {
   const items = navItemsForRole(role)
   return MODULE_GROUPS.map((group) => ({
     ...group,

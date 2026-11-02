@@ -1,15 +1,20 @@
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+
 import { AuthHero } from "@/components/auth/auth-hero";
-import { BrandMark } from "@/components/shared/brand-mark";
-import { ChartContours } from "@/components/shared/chart-contours";
 
 /**
  * Auth Layout Wrapper
  *
- * Split screen for authentication pages:
- * - Left (lg and up): the navy chart panel with the brand and what the
- *   console covers.
- * - Right: the auth form on a plain surface that follows the app theme.
- * - Below lg the chart panel shrinks to a brand band above the form.
+ * Always dark and in the public-site style (`dark site`), whatever theme the
+ * ERP is using:
+ * - A full-viewport abyss field with caustic light, a blueprint grid and a
+ *   slow bronze/sea glow (static under reduced motion).
+ * - Left (lg and up): a quiet atmospheric panel with the seal and one line on
+ *   what the console is for.
+ * - Right: the auth content, centred in its column (centred on the whole
+ *   screen below lg).
+ * - A "Back to website" link sits top-left on every size.
  *
  * Validates: Requirements 9.1-9.5
  * - 9.1: Full-viewport container with centered content
@@ -23,22 +28,43 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="grid min-h-screen w-full bg-card lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-      <div className="hidden lg:block">
-        <AuthHero />
+    <div className="dark site relative isolate min-h-screen w-full overflow-hidden bg-abyss-deep text-foam">
+      {/* Atmosphere */}
+      <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+        <div className="absolute inset-0 bg-gradient-to-b from-abyss via-abyss to-abyss-deep" />
+        <div className="caustics absolute inset-0" />
+        <div className="blueprint-grid absolute inset-0 opacity-70" />
+        <div className="auth-glow-sea absolute -left-[10%] top-[8%] h-[34rem] w-[34rem] rounded-full bg-sea/15 blur-[120px]" />
+        <div className="auth-glow-bronze absolute -right-[8%] bottom-[-10%] h-[30rem] w-[30rem] rounded-full bg-bronze/12 blur-[130px]" />
       </div>
+      <style>{`
+        @keyframes auth-drift-a { 0%,100% { transform: translate3d(0,0,0) scale(1); opacity: .9; } 50% { transform: translate3d(6%,4%,0) scale(1.12); opacity: 1; } }
+        @keyframes auth-drift-b { 0%,100% { transform: translate3d(0,0,0) scale(1.05); opacity: .8; } 50% { transform: translate3d(-5%,-6%,0) scale(.95); opacity: 1; } }
+        .auth-glow-sea { animation: auth-drift-a 26s ease-in-out infinite; }
+        .auth-glow-bronze { animation: auth-drift-b 32s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) {
+          .auth-glow-sea, .auth-glow-bronze { animation: none; }
+        }
+      `}</style>
 
-      <div className="flex min-h-screen flex-col">
-        {/* Brand band — stands in for the chart panel on small screens */}
-        <div className="chart-panel relative isolate overflow-hidden px-5 py-5 lg:hidden">
-          <div className="chart-graticule absolute inset-0 -z-10" aria-hidden="true" />
-          <ChartContours className="absolute inset-0 -z-10 h-full w-full" />
-          <BrandMark tone="ink" size={40} />
+      <Link
+        href="/"
+        className="group absolute left-4 top-4 z-20 inline-flex items-center gap-2 rounded-full px-3 py-2 text-sm text-mist transition-colors hover:text-foam focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sea sm:left-8 sm:top-7"
+      >
+        <ArrowLeft
+          className="size-4 transition-transform duration-300 group-hover:-translate-x-0.5 motion-reduce:transition-none"
+          aria-hidden="true"
+        />
+        Back to website
+      </Link>
+
+      <div className="grid min-h-screen w-full lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <div className="hidden lg:block">
+          <AuthHero />
         </div>
-        <div className="h-0.5 bg-signal" aria-hidden="true" />
 
-        <div className="flex flex-1 justify-center px-5 pt-10 pb-12 sm:px-10 sm:pt-16 lg:items-center lg:py-12">
-          <div className="w-full max-w-[400px]">{children}</div>
+        <div className="flex min-h-screen items-center justify-center px-4 pb-10 pt-24 sm:px-8 lg:px-12 lg:py-12">
+          <div className="w-full max-w-[440px]">{children}</div>
         </div>
       </div>
     </div>

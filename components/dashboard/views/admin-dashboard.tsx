@@ -1,92 +1,99 @@
 "use client"
 
-import Link from "next/link"
-import { Users } from "lucide-react"
-
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { PageStagger } from "@/components/shared/page-stagger"
-import { EmptyState, ErrorState, LoadingState } from "@/components/shared/data-states"
-import { ActiveBadge } from "@/components/shared/status-badge"
+import { useAuth } from "@/src/hooks/use-auth"
+import { useBranchControls } from "@/src/hooks/use-branch-controls"
+import { useBranch } from "@/src/hooks/use-branches"
 import { useEmployees } from "@/src/hooks/use-employees"
-import { formatDate } from "@/src/lib/format"
+import { formatMoney } from "@/src/lib/format"
+import { ActivityPanel } from "@/components/dashboard/overview/activity-panel"
+import { BridgeHero } from "@/components/dashboard/overview/bridge-hero"
+import { CashPanel } from "@/components/dashboard/overview/cash-panel"
+import { FleetPanel } from "@/components/dashboard/overview/fleet-panel"
+import { TeamPanel } from "@/components/dashboard/overview/people-panels"
+import { QuickActions } from "@/components/dashboard/overview/quick-actions"
+import { StockPanel } from "@/components/dashboard/overview/stock-panel"
+import {
+  attentionDetail,
+  cashFigure,
+  formatHeroMoney,
+  useOverviewData,
+} from "@/components/dashboard/overview/use-overview-data"
 
-/** Branch overview under the launcher: the admin's team. */
-export function AdminDashboard() {
-  const employeesQuery = useEmployees()
-  const employees = employeesQuery.data ?? []
+interface AdminDashboardProps {
+  /** The branch this overview is for: a branch admin's own, or the one a root admin is viewing as. */
+  branchId: string | undefined
+}
+
+/**
+ * Branch overview: a branch ADMIN's home, and what a ROOT_ADMIN sees while
+ * viewing as a branch. Every figure follows the console's branch scope.
+ */
+export function AdminDashboard({ branchId }: AdminDashboardProps) {
+  const { user } = useAuth()
+  const { scope, queryBranchId } = useBranchControls()
+  const data = useOverviewData()
+  const employeesQuery = useEmployees({ branch_id: queryBranchId })
+  const branchName = useBranch(branchId).data?.name
+  const { counts, activeEmployees, cash } = data.modules
+  const onHand = cashFigure(cash)
+
+  const scopeLine = branchName
+    ? `${branchName} at a glance: fleet, stock, cash and the team.`
+    : "Your branch at a glance: fleet, stock, cash and the team."
 
   return (
-    <PageStagger className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Your team</CardTitle>
-          <CardAction>
-            <Button variant="outline" size="sm" render={<Link href="/employees" />}>
-              Manage employees
-            </Button>
-          </CardAction>
-        </CardHeader>
-        <Separator />
-        <CardContent className="px-0">
-          {employeesQuery.isLoading ? (
-            <LoadingState />
-          ) : employeesQuery.isError ? (
-            <ErrorState error={employeesQuery.error} onRetry={() => employeesQuery.refetch()} />
-          ) : employees.length === 0 ? (
-            <EmptyState
-              icon={Users}
-              title="No employees yet"
-              description="Add your first employee to start tracking leave and attendance."
-              action={
-                <Button size="sm" render={<Link href="/employees" />}>
-                  Go to employees
-                </Button>
-              }
-            />
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Employee</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Joined</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {employees.slice(0, 8).map((employee) => (
-                  <TableRow key={employee.id}>
-                    <TableCell>
-                      <Link
-                        href={`/employees/${employee.id}`}
-                        className="font-medium text-foreground hover:underline"
-                      >
-                        {employee.full_name}
-                      </Link>
-                      <p className="truncate text-xs text-muted-foreground">{employee.email}</p>
-                    </TableCell>
-                    <TableCell>
-                      <ActiveBadge active={employee.is_active} />
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {formatDate(employee.joining_date)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+    <PageStagger className="space-y-4 lg:space-y-5">
+      <BridgeHero
+        name={user?.full_name ?? ""}
+        today={data.today}
+        scope={scopeLine}
+        branchLabel={branchName}
+        watch={data.watch}
+        figures={[
+          {
+            label: "Active staff",
+            value: activeEmployees,
+            detail: typeof counts.employees === "number" ? `${counts.employees} on the books` : undefined,
+            href: "/employees",
+          },
+          {
+            label: "Vehicles",
+            value: counts.vehicles,
+            detail: attentionDetail(data.fleetAttention, "Inspections in date"),
+            href: "/vehicles",
+          },
+          {
+            label: "Stock lines",
+            value: counts.inventory,
+            detail: attentionDetail(data.stockAttention, "All stocked and in date"),
+            href: "/inventories",
+          },
+          {
+            label: "Cash on hand",
+            value: onHand,
+            format: formatHeroMoney,
+            srLabel: cash.onHand ? formatMoney(cash.onHand) : undefined,
+            detail: cash.onHand ? formatMoney(cash.onHand) : undefined,
+            href: "/petty-cash",
+          },
+        ]}
+      />
+
+      <div id="watch-list" className="grid scroll-mt-24 grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5">
+        <FleetPanel query={data.vehicles} todayIso={data.today?.iso ?? null} className="lg:col-span-7" />
+        <QuickActions className="lg:col-span-5" />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5">
+        <CashPanel query={data.balances} className="lg:col-span-5" />
+        <StockPanel query={data.inventory} todayIso={data.today?.iso ?? null} className="lg:col-span-7" />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5">
+        <ActivityPanel cash={data.cashEntries} invoices={data.invoices} className="lg:col-span-7" />
+        <TeamPanel query={employeesQuery} title={scope.isViewingAs ? "Branch team" : undefined} className="lg:col-span-5" />
+      </div>
     </PageStagger>
   )
 }

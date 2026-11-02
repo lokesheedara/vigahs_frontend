@@ -7,6 +7,7 @@ import type {
   InvoiceListParams,
   InvoiceListResponse,
   UploadInvoiceInput,
+  UploadRegisterFields,
 } from '@/src/types/invoice';
 
 /**
@@ -20,6 +21,7 @@ function buildListQuery(params: InvoiceListParams): Record<string, string | numb
   if (params.branch_id) query.branch_id = params.branch_id;
   if (params.page) query.page = params.page;
   if (params.page_size) query.page_size = params.page_size;
+  if (params.unlinked) query.unlinked = 'true';
   return query;
 }
 
@@ -35,13 +37,25 @@ export async function getInvoice(id: string): Promise<Invoice> {
   return apiClient.get<Invoice>(API_ENDPOINTS.INVOICES.DETAIL(id));
 }
 
-/** POST /invoices/ — multipart upload. */
+/** Add the optional invoice-register fields to an upload form. */
+function appendRegisterFields(form: FormData, register: UploadRegisterFields): void {
+  form.append('invoice_no', register.invoice_no);
+  form.append('vessel_name', register.vessel_name);
+  form.append('amount', register.amount);
+  if (register.credit_note) form.append('credit_note', register.credit_note);
+}
+
+/**
+ * POST /invoices/ — multipart upload. With `register` set, the server also adds
+ * the linked invoice-register line in the same transaction.
+ */
 export async function uploadInvoice(input: UploadInvoiceInput): Promise<Invoice> {
   const form = new FormData();
   form.append('file', input.file);
   if (input.invoice_date) form.append('invoice_date', input.invoice_date);
   if (input.branch_id) form.append('branch_id', input.branch_id);
   if (input.description) form.append('description', input.description);
+  if (input.register) appendRegisterFields(form, input.register);
 
   return apiClient.post<Invoice>(API_ENDPOINTS.INVOICES.ROOT, form, {
     // Setting Content-Type to null removes the client's default

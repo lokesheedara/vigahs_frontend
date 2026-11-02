@@ -18,6 +18,7 @@ import type {
   BranchUpdate,
   Employee,
   EmployeeCreate,
+  EmployeeUpdate,
   EmployeeListParams,
   LeaveAllocationUpdate,
   LeaveApplication,
@@ -60,8 +61,12 @@ export const employeesApi = {
         ...(params.active_only ? { active_only: true } : {}),
       },
     }),
+  get: (employeeId: string) =>
+    apiClient.get<Employee>(API_ENDPOINTS.EMPLOYEES.detail(employeeId)),
   create: (data: EmployeeCreate) =>
     apiClient.post<Employee>(API_ENDPOINTS.EMPLOYEES.ROOT, data),
+  update: (employeeId: string, data: EmployeeUpdate) =>
+    apiClient.patch<Employee>(API_ENDPOINTS.EMPLOYEES.detail(employeeId), data),
 };
 
 /* ------------------------------- Leaves ----------------------------------- */

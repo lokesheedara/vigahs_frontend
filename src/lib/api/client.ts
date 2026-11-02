@@ -1,9 +1,11 @@
 // lib/api/client.ts
 import axios, { AxiosRequestConfig, AxiosInstance } from 'axios';
 
+import { API_BASE_URL } from './base-url';
+
 /**
  * API Client Configuration
- * - Base URL: http://localhost:8000/api/v1
+ * - Base URL: API_BASE_URL (same-origin /api/v1 by default, see base-url.ts)
  * - Timeout: 30 seconds (30000ms)
  * - Default headers: Content-Type: application/json
  *
@@ -18,7 +20,7 @@ export interface APIClientConfig {
 }
 
 const API_CONFIG: APIClientConfig = {
-  baseURL: process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000/api/v1',
+  baseURL: API_BASE_URL,
   timeout: 30000, // 30 seconds
   headers: {
     'Content-Type': 'application/json',

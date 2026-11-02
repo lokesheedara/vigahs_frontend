@@ -35,9 +35,9 @@ const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
           disabled={disabled}
           aria-label={showPassword ? "Hide password" : "Show password"}
           className={cn(
-            "absolute right-2.5 top-1/2 -translate-y-1/2",
-            "text-muted-foreground hover:text-foreground",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+            "absolute right-2 top-1/2 -translate-y-1/2 p-1",
+            "text-mist hover:text-foam",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sea",
             "rounded-sm transition-colors",
             "disabled:pointer-events-none disabled:opacity-50"
           )}

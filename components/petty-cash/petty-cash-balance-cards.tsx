@@ -4,10 +4,11 @@ import * as React from "react"
 import { ArrowDownLeft, ArrowUpRight, Wallet } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
+import { Skeleton } from "@/components/ui/skeleton"
 import { ErrorState } from "@/components/shared/data-states"
-import { StatCard } from "@/components/shared/stat-card"
+import { KpiCard } from "@/components/shared/stat-card"
+import { plural } from "@/components/module-kit/kpi-value"
+import { PANEL_CLASS } from "@/components/module-kit/list-panel"
 import { formatMoney } from "@/src/lib/format"
 import { isNegativeAmount, sumDecimalStrings } from "@/src/lib/petty-cash/format"
 import type { PettyCashBalance } from "@/src/types/petty-cash"
@@ -28,8 +29,142 @@ interface PettyCashBalanceCardsProps {
   branchName?: (branchId: string) => string | undefined
 }
 
+interface Totals {
+  credit: string
+  debit: string
+  balance: string
+  entries: number
+  branches: number
+}
+
+function sumBalances(rows: readonly PettyCashBalance[]): Totals {
+  return {
+    credit: sumDecimalStrings(rows.map((row) => row.total_credit)),
+    debit: sumDecimalStrings(rows.map((row) => row.total_debit)),
+    balance: sumDecimalStrings(rows.map((row) => row.balance)),
+    entries: rows.reduce((sum, row) => sum + row.entry_count, 0),
+    branches: rows.length,
+  }
+}
+
+/** Share of all money moved that went out (0–1). Visual only. */
+function spendShare(totals: Totals): number {
+  const credit = Number(totals.credit) || 0
+  const debit = Number(totals.debit) || 0
+  const flow = credit + debit
+  return flow > 0 ? Math.min(1, debit / flow) : 0
+}
+
+function entriesNote(totals: Totals): string {
+  if (totals.entries === 0) return ""
+  const across = totals.branches > 1 ? ` across ${totals.branches} branches` : ""
+  return ` · ${plural(totals.entries, "entry", "entries")}${across}`
+}
+
+const HERO_SEA =
+  "bg-[linear-gradient(135deg,var(--p-sea),color-mix(in_oklab,var(--p-sea)_62%,white))]"
+const HERO_ALARM =
+  "bg-[linear-gradient(135deg,var(--p-alarm),color-mix(in_oklab,var(--p-alarm)_62%,white))]"
+
 /**
- * Petty cash totals for the current filter: cash in, cash out, and what is left.
+ * The accent hero: what is left in the float (or the net movement over a date
+ * window), with a bar showing how much of the money moved has gone out.
+ */
+function BalanceHero({
+  totals,
+  isLoading,
+  hasDateWindow,
+}: {
+  totals: Totals
+  isLoading: boolean
+  hasDateWindow: boolean
+}) {
+  const negative = isNegativeAmount(totals.balance)
+  const spent = Math.round(spendShare(totals) * 100)
+  const hint = hasDateWindow
+    ? "Credits less debits over the selected dates"
+    : "Current float — credits less debits, all time"
+
+  return (
+    <article
+      className={cn(
+        "flex min-h-36 flex-col justify-between gap-5 rounded-xl p-5 text-primary-foreground shadow-raised",
+        negative ? HERO_ALARM : HERO_SEA,
+      )}
+    >
+      <h2 className="flex items-center gap-2 text-sm font-medium">
+        <Wallet aria-hidden className="size-4" strokeWidth={1.75} />
+        {hasDateWindow ? "Net movement" : "Cash on hand"}
+      </h2>
+      {isLoading ? (
+        <Skeleton className="h-10 w-48 bg-primary-foreground/25" />
+      ) : (
+        <div className="space-y-3">
+          <p className="text-[2.5rem] leading-none font-normal tracking-tight tabular-nums">
+            {formatMoney(totals.balance)}
+          </p>
+          <div
+            role="progressbar"
+            aria-label="Share of money moved that went out"
+            aria-valuenow={spent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="h-3 overflow-hidden rounded-full bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--primary-foreground)_35%,transparent)_0_2px,transparent_2px_7px)]"
+          >
+            <div className="h-full rounded-full bg-primary-foreground" style={{ width: `${spent}%` }} />
+          </div>
+          <p className="text-xs text-primary-foreground/85">
+            {hint}
+            {entriesNote(totals)}
+          </p>
+        </div>
+      )}
+    </article>
+  )
+}
+
+/** Per-branch float, for a ROOT_ADMIN looking across branches. */
+function BranchBreakdown({
+  balances,
+  branchName,
+}: {
+  balances: readonly PettyCashBalance[]
+  branchName?: (branchId: string) => string | undefined
+}) {
+  return (
+    <section className={PANEL_CLASS}>
+      <h3 className="text-[0.9375rem] font-medium">By branch</h3>
+      <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        {balances.map((row) => (
+          <li
+            key={row.branch_id}
+            className="flex items-center justify-between gap-4 rounded-lg bg-hull-raised px-4 py-3"
+          >
+            <div className="min-w-0">
+              <p className="truncate font-medium">{branchName?.(row.branch_id) ?? row.branch_id}</p>
+              <p className="text-xs text-muted-foreground">
+                {formatMoney(row.total_credit)} in · {formatMoney(row.total_debit)} out ·{" "}
+                {plural(row.entry_count, "entry", "entries")}
+              </p>
+            </div>
+            <p
+              className={cn(
+                "shrink-0 text-lg tabular-nums",
+                isNegativeAmount(row.balance) && "text-alarm",
+              )}
+            >
+              {formatMoney(row.balance)}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/**
+ * Petty cash totals for the current filter: what is left (the accent hero),
+ * cash in and cash out.
  *
  * The API answers with one row per branch, so for a ROOT_ADMIN looking across
  * branches the cards show the org-wide sum and a per-branch breakdown sits
@@ -44,21 +179,7 @@ export function PettyCashBalanceCards({
   hasDateWindow,
   branchName,
 }: PettyCashBalanceCardsProps) {
-  const totals = React.useMemo(() => {
-    const rows = balances ?? []
-    return {
-      credit: sumDecimalStrings(rows.map((row) => row.total_credit)),
-      debit: sumDecimalStrings(rows.map((row) => row.total_debit)),
-      balance: sumDecimalStrings(rows.map((row) => row.balance)),
-      entries: rows.reduce((sum, row) => sum + row.entry_count, 0),
-      branches: rows.length,
-    }
-  }, [balances])
-
-  const balanceLabel = hasDateWindow ? "Net movement" : "Cash on hand"
-  const balanceHint = hasDateWindow
-    ? "Credits less debits over the selected dates"
-    : "Current float — credits less debits, all time"
+  const totals = React.useMemo(() => sumBalances(balances ?? []), [balances])
 
   // A money figure must never be guessed at: a failed fetch shows the failure,
   // not a ₹0.00 that reads as a real balance.
@@ -67,88 +188,32 @@ export function PettyCashBalanceCards({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <StatCard
+    <div className="flex flex-col gap-4">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr]">
+        <div className="md:col-span-2 xl:col-span-1">
+          <BalanceHero totals={totals} isLoading={isLoading} hasDateWindow={hasDateWindow} />
+        </div>
+        <KpiCard
           label="Cash in"
-          value={formatMoney(totals.credit)}
           icon={ArrowDownLeft}
-          accent="emerald"
-          hint="Credits — float top-ups"
+          value={formatMoney(totals.credit)}
           loading={isLoading}
+          caption="Credits — float top-ups"
+          tone="ok"
         />
-        <StatCard
+        <KpiCard
           label="Cash out"
-          value={formatMoney(totals.debit)}
           icon={ArrowUpRight}
-          accent="amber"
-          hint="Debits — recorded spends"
+          value={formatMoney(totals.debit)}
           loading={isLoading}
-        />
-        <StatCard
-          label={balanceLabel}
-          value={
-            <span
-              className={cn(isNegativeAmount(totals.balance) && "text-destructive")}
-            >
-              {formatMoney(totals.balance)}
-            </span>
-          }
-          icon={Wallet}
-          accent="primary"
-          hint={
-            <>
-              {balanceHint}
-              {totals.entries > 0 && (
-                <>
-                  {" · "}
-                  {totals.entries} {totals.entries === 1 ? "entry" : "entries"}
-                  {totals.branches > 1 && ` across ${totals.branches} branches`}
-                </>
-              )}
-            </>
-          }
-          loading={isLoading}
+          caption="Debits — recorded spends"
+          tone="accent"
         />
       </div>
 
       {/* Only meaningful for a ROOT_ADMIN viewing more than one branch. */}
-      {!isLoading && (balances?.length ?? 0) > 1 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>By branch</CardTitle>
-          </CardHeader>
-          <Separator />
-          <CardContent className="pt-1">
-            <dl className="divide-y divide-border text-sm">
-              {balances?.map((row) => (
-                <div
-                  key={row.branch_id}
-                  className="flex items-baseline justify-between gap-4 py-2"
-                >
-                  <dt className="min-w-0">
-                    <span className="block truncate font-medium">
-                      {branchName?.(row.branch_id) ?? row.branch_id}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {formatMoney(row.total_credit)} in ·{" "}
-                      {formatMoney(row.total_debit)} out · {row.entry_count}{" "}
-                      {row.entry_count === 1 ? "entry" : "entries"}
-                    </span>
-                  </dt>
-                  <dd
-                    className={cn(
-                      "shrink-0 font-medium tabular-nums",
-                      isNegativeAmount(row.balance) && "text-destructive",
-                    )}
-                  >
-                    {formatMoney(row.balance)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </CardContent>
-        </Card>
+      {!isLoading && balances && balances.length > 1 && (
+        <BranchBreakdown balances={balances} branchName={branchName} />
       )}
     </div>
   )

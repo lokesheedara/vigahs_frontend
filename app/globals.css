@@ -2,69 +2,128 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* `dark:` utilities never apply inside the light staff console. */
+@custom-variant dark (&:is(.dark *):not(:is(.console, .console *)));
 
 /* ----------------------------------------------------------------------------
- * "Harbour chart" — the Vigahs Technologies palette.
- *
- * Taken from the company seal: chart-ink navy for text and dark surfaces, a
- * deepened version of the seal's ocean blue as the single action colour, and
- * the seal's signal red kept for the brand stripe and destructive actions only.
- * Greys are tinted toward navy so nothing reads as dead grey. Light and dark
- * are both first-class; the theme provider toggles `.dark` on <html>.
+ * Colours come from the active palette (src/theme/palettes.ts, picked with
+ * NEXT_PUBLIC_COLOR_PALETTE), which app/layout.tsx writes onto <html> as
+ * `--p-*` custom properties. Never hard-code a palette colour here or in
+ * components: use these tokens, the Tailwind colours below (bg-hull,
+ * text-sea, …) or `color-mix(in oklab, var(--p-sea) 20%, transparent)`.
  * ------------------------------------------------------------------------- */
 
 :root {
-  --background: #f3f6f9;
-  --foreground: #0f2742;
-  --card: #ffffff;
-  --card-foreground: #0f2742;
-  --popover: #ffffff;
-  --popover-foreground: #0f2742;
-  --primary: #1570b8;
-  --primary-foreground: #ffffff;
-  --secondary: #e9eef4;
-  --secondary-foreground: #1b3653;
-  --muted: #edf1f5;
-  --muted-foreground: #5b6b7e;
-  --accent: #e5eff8;
-  --accent-foreground: #0e4e86;
-  --destructive: #c8102e;
-  --border: #dce3ea;
-  --input: #cdd7e1;
-  --ring: #1570b8;
-  /* Brand signal red from the seal: the header stripe and nothing decorative. */
-  --signal: #c8102e;
-  /* Chart ink: the navy of the chart panels, the same in both themes. */
-  --ink: #0f2742;
-  --ink-deep: #0a1c31;
-  --chart-1: #1570b8;
-  --chart-2: #2a9d8f;
-  --chart-3: #0f2742;
-  --chart-4: #7fb2dd;
-  --chart-5: #c8102e;
-  --radius: 0.5rem;
-  /* Elevation: a tight contact shadow plus a soft ambient one. */
-  --elev-1: 0 1px 2px rgb(15 39 66 / 0.06), 0 1px 3px rgb(15 39 66 / 0.04);
-  --elev-2: 0 1px 2px rgb(15 39 66 / 0.06), 0 8px 24px -8px rgb(15 39 66 / 0.16);
-  --elev-3: 0 2px 4px rgb(15 39 66 / 0.06), 0 24px 48px -16px rgb(15 39 66 / 0.28);
-  --sidebar: #ffffff;
-  --sidebar-foreground: #0f2742;
-  --sidebar-primary: #1570b8;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e5eff8;
-  --sidebar-accent-foreground: #0e4e86;
-  --sidebar-border: #dce3ea;
-  --sidebar-ring: #1570b8;
+  /* Palette roles from the raw brand values app/layout.tsx puts on <html>. */
+  --p-abyss: var(--brand-abyss);
+  --p-abyss-deep: var(--brand-abyss-deep);
+  --p-hull: var(--brand-hull);
+  --p-hull-raised: var(--brand-hull-raised);
+  --p-steel: var(--brand-steel);
+  --p-foam: var(--brand-foam);
+  --p-mist: var(--brand-mist);
+  --p-bronze: var(--brand-bronze);
+  --p-bronze-deep: var(--brand-bronze-deep);
+  --p-on-bronze: var(--brand-on-bronze);
+  --p-sea: var(--brand-sea);
+  --p-alarm: var(--brand-alarm);
+  --p-ok: var(--brand-ok);
+}
+
+:root,
+.dark,
+.console {
+  /* "Night dock" — the console shares the public site's palette. One dark
+   * theme: an abyss-navy field, hull-coloured glass surfaces, propeller
+   * bronze for primary actions and sea blue for focus, links and data. */
+  --background: var(--p-abyss);
+  --foreground: var(--p-foam);
+  --card: var(--p-hull);
+  --card-foreground: var(--p-foam);
+  --popover: color-mix(in oklab, var(--p-hull) 75%, var(--p-hull-raised));
+  --popover-foreground: var(--p-foam);
+  --primary: var(--p-bronze);
+  --primary-foreground: var(--p-on-bronze);
+  --secondary: var(--p-hull-raised);
+  --secondary-foreground: var(--p-foam);
+  --muted: color-mix(in oklab, var(--p-hull) 70%, var(--p-hull-raised));
+  --muted-foreground: var(--p-mist);
+  --accent: var(--p-hull-raised);
+  --accent-foreground: var(--p-foam);
+  --destructive: var(--p-alarm);
+  --border: color-mix(in oklab, var(--p-mist) 14%, transparent);
+  --input: color-mix(in oklab, var(--p-mist) 22%, transparent);
+  --ring: var(--p-sea);
+  --signal: var(--p-alarm);
+  --ink: var(--p-abyss-deep);
+  --ink-deep: color-mix(in oklab, var(--p-abyss-deep) 60%, black);
+  --chart-1: var(--p-sea);
+  --chart-2: var(--p-ok);
+  --chart-3: var(--p-bronze);
+  --chart-4: color-mix(in oklab, var(--p-sea) 60%, white);
+  --chart-5: var(--p-alarm);
+  --radius: 0.75rem;
+  /* On a dark field depth comes from light: a top highlight plus a deep,
+   * soft ambient shadow. */
+  --elev-1: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.3);
+  --elev-2: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 12px 32px -12px rgb(0 0 0 / 0.55);
+  --elev-3: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 32px 64px -24px rgb(0 0 0 / 0.7);
+  --sidebar: var(--p-abyss-deep);
+  --sidebar-foreground: var(--p-foam);
+  --sidebar-primary: var(--p-bronze);
+  --sidebar-primary-foreground: var(--p-on-bronze);
+  --sidebar-accent: color-mix(in oklab, var(--p-sea) 10%, transparent);
+  --sidebar-accent-foreground: var(--p-foam);
+  --sidebar-border: color-mix(in oklab, var(--p-mist) 10%, transparent);
+  --sidebar-ring: var(--p-sea);
+  /* Hover washes and hairlines: white on dark surfaces, ink on light ones.
+   * Use `bg-overlay/5`, `border-overlay/10` rather than white/x or black/x. */
+  --p-overlay: #ffffff;
+  --font-display-face: var(--font-panchang), "Arial Black", ui-sans-serif, sans-serif;
+  color-scheme: dark;
+}
+
+/* ----------------------------------------------------------------------------
+ * Staff console — light and quiet (client reference: soft white cards on a
+ * pale tinted field, ink-black primary buttons, one accent colour).
+ *
+ * Applied to <html> while a console page is mounted (AppShell), so dialogs and
+ * menus rendered in portals pick it up too. The palette roles are re-derived
+ * for a light field; the accent (`sea`) and status colours come from the
+ * active palette's raw `--brand-*` values, darkened enough to read on white.
+ * Because the shadcn token block above also matches `.console`, every
+ * semantic token (background, card, border, …) follows these values.
+ * ------------------------------------------------------------------------- */
+.console {
+  --p-abyss: color-mix(in oklab, var(--brand-sea) 7%, #f4f4f7);
+  --p-abyss-deep: color-mix(in oklab, var(--brand-sea) 3%, #fbfbfd);
+  --p-hull: #ffffff;
+  --p-hull-raised: color-mix(in oklab, var(--brand-sea) 4%, #f5f5f8);
+  --p-steel: #e4e4ec;
+  --p-foam: #16161d;
+  --p-mist: #6b6b78;
+  --p-bronze: #16161d;
+  --p-bronze-deep: #000000;
+  --p-on-bronze: #ffffff;
+  --p-sea: color-mix(in oklab, var(--brand-sea) 86%, black);
+  --p-alarm: color-mix(in oklab, var(--brand-alarm) 88%, black);
+  --p-ok: color-mix(in oklab, var(--brand-ok) 72%, black);
+  --p-overlay: #1a1a33;
+  --font-display-face: var(--font-switzer), ui-sans-serif, system-ui, sans-serif;
+  --radius: 1rem;
+  --elev-1: 0 1px 2px rgb(22 22 45 / 0.04), 0 1px 1px rgb(22 22 45 / 0.03);
+  --elev-2: 0 1px 2px rgb(22 22 45 / 0.04), 0 12px 32px -16px rgb(22 22 45 / 0.12);
+  --elev-3: 0 2px 6px rgb(22 22 45 / 0.06), 0 32px 64px -24px rgb(22 22 45 / 0.22);
+  color-scheme: light;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, -apple-system,
+  --font-sans: var(--font-switzer), ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-heading: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-switzer), ui-sans-serif, system-ui, sans-serif;
   --color-signal: var(--signal);
   --color-ink: var(--ink);
   --color-ink-deep: var(--ink-deep);
@@ -109,57 +168,10 @@
   --radius-4xl: calc(var(--radius) * 3);
 }
 
-/* Dark theme: deep-sea navy, never near-black. Elevation comes from lighter
- * surfaces rather than shadows, which disappear on dark backgrounds. */
-.dark {
-  --background: #08131f;
-  --foreground: #e4ecf4;
-  --card: #0d1c2d;
-  --card-foreground: #e4ecf4;
-  --popover: #112439;
-  --popover-foreground: #e4ecf4;
-  --primary: #4a9fe0;
-  --primary-foreground: #04111d;
-  --secondary: #142a40;
-  --secondary-foreground: #dce6f0;
-  --muted: #12263a;
-  --muted-foreground: #8da0b5;
-  --accent: #16314c;
-  --accent-foreground: #e4ecf4;
-  --destructive: #f0525f;
-  --border: rgb(255 255 255 / 0.08);
-  --input: rgb(255 255 255 / 0.14);
-  --ring: #4a9fe0;
-  --signal: #e5384f;
-  --ink: #0d1f33;
-  --ink-deep: #071423;
-  --chart-1: #4a9fe0;
-  --chart-2: #3cbfae;
-  --chart-3: #c9d8e8;
-  --chart-4: #2b5f8e;
-  --chart-5: #f0525f;
-  --elev-1: 0 1px 2px rgb(0 0 0 / 0.3);
-  --elev-2: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 28px -10px rgb(0 0 0 / 0.55);
-  --elev-3: 0 2px 4px rgb(0 0 0 / 0.35), 0 28px 56px -16px rgb(0 0 0 / 0.7);
-  --sidebar: #0d1c2d;
-  --sidebar-foreground: #e4ecf4;
-  --sidebar-primary: #4a9fe0;
-  --sidebar-primary-foreground: #04111d;
-  --sidebar-accent: #16314c;
-  --sidebar-accent-foreground: #e4ecf4;
-  --sidebar-border: rgb(255 255 255 / 0.08);
-  --sidebar-ring: #4a9fe0;
-}
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
-  }
-  :root {
-    color-scheme: light;
-  }
-  .dark {
-    color-scheme: dark;
   }
   body {
     @apply bg-background text-foreground;
@@ -168,14 +180,13 @@
   html {
     @apply font-sans;
   }
-  /* Headings use Archivo's semi-expanded width, like charted lettering. Body
-   * copy stays at the normal width for reading. */
+  /* Console headings are Switzer, set tight; page titles opt into Panchang
+   * with `font-display` (see PageHeader). */
   h1,
   h2,
   h3,
   .font-heading {
-    font-variation-settings: "wdth" 112;
-    letter-spacing: -0.012em;
+    letter-spacing: -0.01em;
   }
   /* Figures line up in every table, stat and form field. */
   table,
@@ -217,7 +228,7 @@
   background-color: var(--ink);
   background-image: radial-gradient(
       90% 120% at 100% 0%,
-      rgb(74 159 224 / 0.22),
+      color-mix(in oklab, var(--p-sea) 22%, transparent),
       transparent 60%
     ),
     linear-gradient(180deg, var(--ink), var(--ink-deep));
@@ -264,4 +275,164 @@
 
 [data-slot="card"] > [data-slot="card-content"].px-0:first-child {
   margin-top: calc(-1 * var(--card-spacing));
+}
+
+/* ----------------------------------------------------------------------------
+ * Public site — "Night dock".
+ *
+ * The marketing site is always dark: an abyss navy lit by two lights from the
+ * yard — propeller bronze for actions and the one hero object, and the seal's
+ * sea blue for anything live (telemetry, status, links). Signal red is kept
+ * for alarms only. Scoped under `.site`, which also carries `.dark` so shared
+ * shadcn primitives pick up dark tokens.
+ * ------------------------------------------------------------------------- */
+
+@theme inline {
+  --color-abyss: var(--p-abyss);
+  --color-abyss-deep: var(--p-abyss-deep);
+  --color-hull: var(--p-hull);
+  --color-hull-raised: var(--p-hull-raised);
+  --color-steel: var(--p-steel);
+  --color-foam: var(--p-foam);
+  --color-mist: var(--p-mist);
+  --color-bronze: var(--p-bronze);
+  --color-bronze-deep: var(--p-bronze-deep);
+  --color-sea: var(--p-sea);
+  --color-alarm: var(--p-alarm);
+  --color-ok: var(--p-ok);
+  --color-on-bronze: var(--p-on-bronze);
+  --color-overlay: var(--p-overlay);
+  --font-display: var(--font-display-face);
+  --font-body: var(--font-switzer), ui-sans-serif, system-ui, sans-serif;
+}
+
+.site {
+  --background: var(--p-abyss);
+  --foreground: var(--p-foam);
+  --card: var(--p-hull);
+  --card-foreground: var(--p-foam);
+  --popover: var(--p-hull);
+  --popover-foreground: var(--p-foam);
+  --primary: var(--p-bronze);
+  --primary-foreground: var(--p-on-bronze);
+  --muted: var(--p-hull);
+  --muted-foreground: var(--p-mist);
+  --accent: var(--p-hull-raised);
+  --accent-foreground: var(--p-foam);
+  --border: color-mix(in oklab, var(--p-mist) 16%, transparent);
+  --input: color-mix(in oklab, var(--p-mist) 24%, transparent);
+  --ring: var(--p-sea);
+  font-family: var(--font-body);
+  background-color: var(--color-abyss);
+  color: var(--color-foam);
+}
+
+/* Panchang is already wide; it needs no variation axis and slightly tighter
+ * tracking at display sizes. Overrides the ERP's Archivo heading rule. */
+/* Headings opt out with `font-body` (small UI labels set in Switzer). */
+.site :is(h1, h2, h3):not(.font-body),
+.site .font-display {
+  font-family: var(--font-display);
+  font-variation-settings: normal;
+  letter-spacing: -0.02em;
+  line-height: 1.02;
+}
+
+.site ::selection {
+  background: color-mix(in oklab, var(--p-bronze) 35%, transparent);
+  color: #fff;
+}
+
+/* Soft caustic light falling through water, used behind dark sections. */
+@utility caustics {
+  background-image:
+    radial-gradient(60% 50% at 20% 0%, color-mix(in oklab, var(--p-sea) 12%, transparent), transparent 70%),
+    radial-gradient(50% 40% at 85% 10%, color-mix(in oklab, var(--p-bronze) 8%, transparent), transparent 70%);
+}
+
+/* Fine engineering grid, fading out toward the edges. */
+@utility blueprint-grid {
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--p-mist) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--p-mist) 7%, transparent) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+}
+
+@keyframes marquee {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+.animate-marquee {
+  animation: marquee var(--marquee-duration, 40s) linear infinite;
+}
+
+@keyframes live-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--p-ok) 60%, transparent); }
+  70% { box-shadow: 0 0 0 8px color-mix(in oklab, var(--p-ok) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--p-ok) 0%, transparent); }
+}
+
+.live-dot {
+  animation: live-pulse 2s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .live-dot {
+    animation: none;
+  }
+}
+
+/* Loading placeholders (Skeleton). */
+/* Soft shimmer for loading placeholders; static for reduced motion. */
+.skeleton-shimmer {
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in oklab, var(--p-mist) 10%, transparent) 50%,
+    transparent 70%
+  );
+  background-size: 220% 100%;
+  background-repeat: no-repeat;
+  animation: skeleton-shimmer 1.8s ease-in-out infinite;
+}
+@keyframes skeleton-shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer { animation: none; }
+}
+
+/* ----------------------------------------------------------------------------
+ * Staff console — shared helpers (console only).
+ *
+ * `caution`: the "coming up / needs a look" status colour. On the dark site
+ * it is the palette's bronze; in the light console bronze is the ink-black
+ * primary, so caution becomes a readable amber instead.
+ *
+ * `hatched`: diagonal stripes for the remaining part of a progress track or
+ * an empty bar (see HatchedProgress), in the overlay ink.
+ * ------------------------------------------------------------------------- */
+
+:root {
+  --p-caution: var(--p-bronze);
+}
+
+.console {
+  --p-caution: color-mix(in oklab, #e08a00 82%, black);
+}
+
+@theme inline {
+  --color-caution: var(--p-caution);
+}
+
+@utility hatched {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in oklab, var(--p-overlay) 11%, transparent) 0 2px,
+    transparent 2px 7px
+  );
 }

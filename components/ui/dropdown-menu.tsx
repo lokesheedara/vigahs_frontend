@@ -3,6 +3,7 @@
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
 
 import { cn } from "@/lib/utils"
+import { POPUP_ITEM_HIGHLIGHT, POPUP_SURFACE } from "./popup-surface"
 
 function DropdownMenu(props: MenuPrimitive.Root.Props) {
   return <MenuPrimitive.Root {...props} />
@@ -31,8 +32,8 @@ function DropdownMenuContent({
         <MenuPrimitive.Popup
           data-slot="dropdown-content"
           className={cn(
-            "min-w-44 origin-[var(--transform-origin)] rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg shadow-black/10 outline-none",
-            "transition-[transform,opacity] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0",
+            POPUP_SURFACE,
+            "min-w-44 p-1.5",
             className
           )}
           {...props}
@@ -51,15 +52,19 @@ function DropdownMenuItem({
     <MenuPrimitive.Item
       data-slot="dropdown-item"
       className={cn(
-        "flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none select-none [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
-        "data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
+        "flex cursor-default items-center gap-2.5 rounded-md px-2.5 py-2 text-sm outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-muted-foreground",
+        POPUP_ITEM_HIGHLIGHT,
         variant === "destructive" &&
-          "text-destructive data-highlighted:bg-destructive/10 data-highlighted:text-destructive [&_svg]:text-destructive",
+          "text-destructive data-highlighted:bg-alarm/10 data-highlighted:text-alarm [&_svg]:text-destructive",
         className
       )}
       {...props}
     />
   )
+}
+
+function DropdownMenuGroup(props: MenuPrimitive.Group.Props) {
+  return <MenuPrimitive.Group data-slot="dropdown-group" {...props} />
 }
 
 function DropdownMenuLabel({ className, ...props }: MenuPrimitive.GroupLabel.Props) {
@@ -76,7 +81,7 @@ function DropdownMenuSeparator({ className, ...props }: MenuPrimitive.Separator.
   return (
     <MenuPrimitive.Separator
       data-slot="dropdown-separator"
-      className={cn("-mx-1 my-1 h-px bg-border", className)}
+      className={cn("mx-1 my-1.5 h-px bg-overlay/[0.06]", className)}
       {...props}
     />
   )
@@ -87,6 +92,7 @@ export {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuSeparator,
 }

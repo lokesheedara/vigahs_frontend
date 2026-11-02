@@ -22,6 +22,7 @@ import { Label } from "@/components/ui/label"
 import { Select } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
+import { typeSelectPlaceholder } from "@/components/module-kit/asset-filters"
 import { Field } from "@/components/shared/field"
 import { useCreateInventoryItem, useUpdateInventoryItem } from "@/src/hooks/use-inventories"
 import {
@@ -134,6 +135,11 @@ interface InventoryFormDialogProps {
   showBranchSelector: boolean
   branches?: Branch[]
   branchesLoading?: boolean
+  /**
+   * Root admin viewing as a branch: a new record goes to this branch, and the
+   * selector shows it locked rather than offering a choice.
+   */
+  lockedBranchId?: string
 }
 
 /**
@@ -154,6 +160,7 @@ export function InventoryFormDialog({
   showBranchSelector,
   branches,
   branchesLoading,
+  lockedBranchId,
 }: InventoryFormDialogProps) {
   const isEdit = Boolean(item)
   const requireBranch = showBranchSelector && !isEdit
@@ -181,8 +188,13 @@ export function InventoryFormDialog({
   React.useEffect(() => {
     if (!open) return
     setSubmitError(null)
-    reset(item ? inventoryItemToFormValues(item) : emptyInventoryItemFormValues())
-  }, [open, item, reset])
+    // A root admin viewing as a branch starts on that branch.
+    reset(
+      item
+        ? inventoryItemToFormValues(item)
+        : { ...emptyInventoryItemFormValues(), branch_id: lockedBranchId ?? "" },
+    )
+  }, [open, item, lockedBranchId, reset])
 
   const handleMutationError = (error: unknown) => {
     const message = getApiErrorMessage(error, "Could not save the inventory item.")
@@ -299,13 +311,7 @@ export function InventoryFormDialog({
                     items={typeOptions}
                     value={field.value || null}
                     onValueChange={field.onChange}
-                    placeholder={
-                      inventoryTypesLoading
-                        ? "Loading types…"
-                        : typeOptions.length
-                          ? "Select a type"
-                          : "No active inventory types"
-                    }
+                    placeholder={typeSelectPlaceholder(inventoryTypesLoading, typeOptions.length, "inventory")}
                     disabled={isPending || inventoryTypesLoading || typeOptions.length === 0}
                     aria-invalid={Boolean(errors.inventory_type_id)}
                   />
@@ -353,6 +359,7 @@ export function InventoryFormDialog({
               label="Branch"
               htmlFor="inventory-branch"
               error={errors.branch_id?.message}
+              hint={lockedBranchId ? "Set by the branch you are viewing as." : undefined}
               required
             >
               <Controller
@@ -365,7 +372,7 @@ export function InventoryFormDialog({
                     value={field.value || null}
                     onValueChange={field.onChange}
                     placeholder={branchesLoading ? "Loading branches…" : "Select a branch"}
-                    disabled={isPending || branchesLoading || branchOptions.length === 0}
+                    disabled={isPending || branchesLoading || branchOptions.length === 0 || Boolean(lockedBranchId)}
                     aria-invalid={Boolean(errors.branch_id)}
                   />
                 )}

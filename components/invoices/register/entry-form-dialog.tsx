@@ -1,0 +1,244 @@
+"use client"
+
+import * as React from "react"
+import { AlertCircle } from "lucide-react"
+import { toast } from "sonner"
+
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Select, type SelectOption } from "@/components/ui/select"
+import { Spinner } from "@/components/ui/spinner"
+import { Textarea } from "@/components/ui/textarea"
+import { Field } from "@/components/shared/field"
+import { RegisterFields } from "@/components/invoices/register/register-fields"
+import {
+  useCreateInvoiceEntry,
+  useUpdateInvoiceEntry,
+} from "@/src/hooks/use-invoice-entries"
+import { getApiErrorMessage, getApiErrorStatus } from "@/src/lib/api/errors"
+import { todayISO } from "@/src/lib/format"
+import {
+  MAX_REMARKS_LENGTH,
+  buildInvoiceEntryCreate,
+  buildInvoiceEntryPatch,
+  emptyInvoiceEntryFormValues,
+  hasErrors,
+  invoiceEntryToFormValues,
+  isEmptyPatch,
+  validateInvoiceEntryForm,
+  type FormErrors,
+  type InvoiceEntryFormValues,
+} from "@/src/lib/invoice-register/form"
+import type { Branch } from "@/src/types/domain"
+import type { InvoiceEntry } from "@/src/types/invoice-entry"
+
+const ID_PREFIX = "invoice-entry"
+
+interface EntryFormDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** Provide to edit (PATCH); omit to add a new line (POST). */
+  entry?: InvoiceEntry
+  /** Year being viewed — a new entry defaults to today if it's this year. */
+  year: number
+  /**
+   * Branch a root admin's new entry is pinned to (viewing as a branch). For a
+   * branch ADMIN leave undefined: the server uses their own branch.
+   */
+  lockedBranchId?: string
+  /** Root company view: the user picks the branch for a new entry. */
+  showBranchSelector: boolean
+  branches: Branch[]
+}
+
+/** Today when viewing the current year, else 1 Jan of the viewed year. */
+function defaultDate(year: number): string {
+  const today = todayISO()
+  return today.startsWith(`${year}-`) ? today : `${year}-01-01`
+}
+
+/**
+ * Add or correct a register line. Edits send only the changed fields; the
+ * branch is fixed once a line exists. Give each opening a new `key` so the
+ * form re-seeds from `entry`.
+ */
+export function EntryFormDialog({
+  open,
+  onOpenChange,
+  entry,
+  year,
+  lockedBranchId,
+  showBranchSelector,
+  branches,
+}: EntryFormDialogProps) {
+  const isEdit = Boolean(entry)
+  const requireBranch = showBranchSelector && !isEdit
+  // Seeded once per mount: the parent gives each opening a fresh `key`.
+  const [values, setValues] = React.useState<InvoiceEntryFormValues>(() =>
+    entry ? invoiceEntryToFormValues(entry) : emptyInvoiceEntryFormValues(defaultDate(year)),
+  )
+  const [errors, setErrors] = React.useState<FormErrors<InvoiceEntryFormValues>>({})
+  const [submitError, setSubmitError] = React.useState<string | null>(null)
+
+  const handleError = (error: unknown) => {
+    const message = getApiErrorMessage(error, "Could not save the invoice.")
+    // A duplicate invoice number is a 409 — show it on the field.
+    if (getApiErrorStatus(error) === 409 && /invoice number/i.test(message)) {
+      setErrors((prev) => ({ ...prev, invoice_no: message }))
+      return
+    }
+    setSubmitError(message)
+  }
+
+  const close = () => onOpenChange(false)
+  const create = useCreateInvoiceEntry({
+    onSuccess: (created) => {
+      toast.success(`Invoice ${created.invoice_no} added to the register`)
+      close()
+    },
+    onError: handleError,
+  })
+  const update = useUpdateInvoiceEntry(entry?.id ?? "", {
+    onSuccess: (updated) => {
+      toast.success(`Invoice ${updated.invoice_no} updated`)
+      close()
+    },
+    onError: handleError,
+  })
+  const isPending = create.isPending || update.isPending
+
+  const setField = (field: keyof InvoiceEntryFormValues, value: string) => {
+    setValues((prev) => ({ ...prev, [field]: value }))
+    setErrors((prev) => ({ ...prev, [field]: undefined }))
+  }
+
+  const branchOptions: SelectOption[] = branches
+    .filter((branch) => branch.is_active)
+    .map((branch) => ({ value: branch.id, label: branch.name }))
+
+  const submitEdit = (current: InvoiceEntry) => {
+    const patch = buildInvoiceEntryPatch(current, values)
+    if (isEmptyPatch(patch)) {
+      toast.info("No changes to save")
+      close()
+      return
+    }
+    update.mutate(patch)
+  }
+
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault()
+    setSubmitError(null)
+    const found = validateInvoiceEntryForm(values, { requireBranch })
+    setErrors(found)
+    if (hasErrors(found)) return
+
+    if (entry) {
+      submitEdit(entry)
+      return
+    }
+    const branchId = requireBranch ? values.branch_id : lockedBranchId
+    create.mutate(buildInvoiceEntryCreate(values, branchId))
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!isPending) onOpenChange(next)
+      }}
+    >
+      <DialogContent showClose={!isPending} className="sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle>{isEdit ? "Edit invoice" : "New invoice entry"}</DialogTitle>
+          <DialogDescription>
+            {isEdit
+              ? "Only the fields you change are saved."
+              : "Adds a line to the invoice register. Attach the PDF or Excel file from the table afterwards."}
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="grid gap-4" noValidate>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label="Invoice date"
+              htmlFor={`${ID_PREFIX}-date`}
+              error={errors.invoice_date}
+              required
+            >
+              <Input
+                id={`${ID_PREFIX}-date`}
+                type="date"
+                value={values.invoice_date}
+                disabled={isPending}
+                aria-invalid={Boolean(errors.invoice_date)}
+                onChange={(event) => setField("invoice_date", event.target.value)}
+              />
+            </Field>
+            {requireBranch && (
+              <Field label="Branch" htmlFor={`${ID_PREFIX}-branch`} error={errors.branch_id} required>
+                <Select
+                  id={`${ID_PREFIX}-branch`}
+                  aria-label="Branch"
+                  placeholder="Select a branch"
+                  items={branchOptions}
+                  value={values.branch_id || null}
+                  disabled={isPending}
+                  aria-invalid={Boolean(errors.branch_id)}
+                  onValueChange={(next) => setField("branch_id", next)}
+                />
+              </Field>
+            )}
+          </div>
+
+          <RegisterFields
+            idPrefix={ID_PREFIX}
+            values={values}
+            errors={errors}
+            disabled={isPending}
+            onChange={setField}
+          />
+
+          <Field label="Remarks" htmlFor={`${ID_PREFIX}-remarks`} error={errors.remarks}>
+            <Textarea
+              id={`${ID_PREFIX}-remarks`}
+              placeholder="Optional note, e.g. dry-dock job reference"
+              maxLength={MAX_REMARKS_LENGTH}
+              value={values.remarks}
+              disabled={isPending}
+              onChange={(event) => setField("remarks", event.target.value)}
+            />
+          </Field>
+
+          {submitError && (
+            <div
+              className="flex items-start gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              role="alert"
+            >
+              <AlertCircle className="mt-0.5 size-4 shrink-0" />
+              <span>{submitError}</span>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={close} disabled={isPending}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isPending}>
+              {isPending && <Spinner />}
+              {isEdit ? "Save changes" : "Add to register"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

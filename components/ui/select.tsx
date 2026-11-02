@@ -1,9 +1,11 @@
 "use client"
 
 import { Select as SelectPrimitive } from "@base-ui/react/select"
-import { CheckIcon, ChevronsUpDownIcon } from "lucide-react"
+import { CheckIcon, ChevronDownIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { FIELD_SURFACE } from "./input"
+import { POPUP_ITEM_HIGHLIGHT, POPUP_SURFACE } from "./popup-surface"
 
 export interface SelectOption {
   label: string
@@ -57,24 +59,22 @@ export function Select({
         aria-label={ariaLabel}
         aria-invalid={ariaInvalid}
         className={cn(
-          "flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-input bg-card px-3 py-1 shadow-raised text-sm outline-none transition-colors select-none",
-          "hover:not-data-disabled:bg-muted/40 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
-          "data-disabled:cursor-not-allowed data-disabled:opacity-50",
-          "aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20",
-          "dark:bg-input/30",
+          FIELD_SURFACE,
+          "flex h-10 w-full items-center justify-between gap-2 rounded-full px-4 py-1 text-sm select-none",
+          "data-disabled:cursor-not-allowed data-disabled:opacity-50 data-popup-open:bg-card data-popup-open:border-ring/45",
           className
         )}
       >
         <SelectPrimitive.Value
           placeholder={placeholder}
-          className="truncate data-[placeholder]:text-muted-foreground"
+          className="truncate data-[placeholder]:text-muted-foreground/70"
         >
           {(value) =>
             items.find((item) => item.value === value)?.label ?? placeholder
           }
         </SelectPrimitive.Value>
         <SelectPrimitive.Icon className="text-muted-foreground">
-          <ChevronsUpDownIcon className="size-3.5" />
+          <ChevronDownIcon className="size-4" />
         </SelectPrimitive.Icon>
       </SelectPrimitive.Trigger>
 
@@ -85,8 +85,8 @@ export function Select({
         >
           <SelectPrimitive.Popup
             className={cn(
-              "max-h-[min(var(--available-height),20rem)] min-w-[var(--anchor-width)] origin-[var(--transform-origin)] overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-float",
-              "transition-[transform,opacity] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0"
+              POPUP_SURFACE,
+              "max-h-[min(var(--available-height),20rem)] min-w-[var(--anchor-width)] overflow-y-auto p-1.5"
             )}
           >
             <SelectPrimitive.List>
@@ -96,12 +96,12 @@ export function Select({
                   value={item.value}
                   disabled={item.disabled}
                   className={cn(
-                    "grid cursor-default grid-cols-[1rem_1fr] items-center gap-2 rounded-md py-1.5 pr-3 pl-2 text-sm outline-none select-none",
-                    "data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-50"
+                    "grid cursor-default grid-cols-[1rem_1fr] items-center gap-2 rounded-md py-2 pr-3 pl-2.5 text-sm outline-none select-none data-disabled:opacity-50",
+                    POPUP_ITEM_HIGHLIGHT
                   )}
                 >
                   <SelectPrimitive.ItemIndicator className="col-start-1">
-                    <CheckIcon className="size-3.5" />
+                    <CheckIcon className="size-3.5 text-sea" />
                   </SelectPrimitive.ItemIndicator>
                   <SelectPrimitive.ItemText className="col-start-2 truncate">
                     {item.label}

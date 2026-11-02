@@ -126,6 +126,11 @@ interface PettyCashFormDialogProps {
   showBranchSelector: boolean
   branches?: Branch[]
   branchesLoading?: boolean
+  /**
+   * Root admin viewing as a branch: a new record goes to this branch, and the
+   * selector shows it locked rather than offering a choice.
+   */
+  lockedBranchId?: string
 }
 
 /**
@@ -144,6 +149,7 @@ export function PettyCashFormDialog({
   showBranchSelector,
   branches,
   branchesLoading,
+  lockedBranchId,
 }: PettyCashFormDialogProps) {
   const isEdit = Boolean(entry)
   const requireBranch = showBranchSelector && !isEdit
@@ -171,8 +177,13 @@ export function PettyCashFormDialog({
   React.useEffect(() => {
     if (!open) return
     setSubmitError(null)
-    reset(entry ? pettyCashEntryToFormValues(entry) : emptyPettyCashEntryFormValues())
-  }, [open, entry, reset])
+    // A root admin viewing as a branch starts on that branch.
+    reset(
+      entry
+        ? pettyCashEntryToFormValues(entry)
+        : { ...emptyPettyCashEntryFormValues(), branch_id: lockedBranchId ?? "" },
+    )
+  }, [open, entry, lockedBranchId, reset])
 
   const handleMutationError = (error: unknown) => {
     const message = getApiErrorMessage(error, "Could not save the petty cash entry.")
@@ -319,6 +330,7 @@ export function PettyCashFormDialog({
               label="Branch"
               htmlFor="petty-cash-branch"
               error={errors.branch_id?.message}
+              hint={lockedBranchId ? "Set by the branch you are viewing as." : undefined}
               required
             >
               <Controller
@@ -333,7 +345,7 @@ export function PettyCashFormDialog({
                     placeholder={
                       branchesLoading ? "Loading branches…" : "Select a branch"
                     }
-                    disabled={isPending || branchesLoading || branchOptions.length === 0}
+                    disabled={isPending || branchesLoading || branchOptions.length === 0 || Boolean(lockedBranchId)}
                     aria-invalid={Boolean(errors.branch_id)}
                   />
                 )}

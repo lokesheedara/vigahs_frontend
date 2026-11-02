@@ -6,6 +6,10 @@
 import type { InventoryItemListParams } from "@/src/types/inventory";
 import type { InvoiceListParams } from "@/src/types/invoice";
 import type {
+  InvoiceMonthlyParams,
+  InvoiceRegisterParams,
+} from "@/src/types/invoice-entry";
+import type {
   PettyCashBalanceParams,
   PettyCashEntryListParams,
 } from "@/src/types/petty-cash";
@@ -47,6 +51,15 @@ export const queryKeys = {
     list: (params: InvoiceListParams) =>
       [...queryKeys.invoices.all, "list", params] as const,
     detail: (id: string) => [...queryKeys.invoices.all, "detail", id] as const,
+  },
+  invoiceEntries: {
+    // Register and monthly totals share a root, so invalidating `all` after a
+    // mutation refreshes the table, its totals row and the chart together.
+    all: ["invoice-entries"] as const,
+    register: (params: InvoiceRegisterParams) =>
+      [...queryKeys.invoiceEntries.all, "register", params] as const,
+    monthly: (params: InvoiceMonthlyParams) =>
+      [...queryKeys.invoiceEntries.all, "monthly", params] as const,
   },
   vehicleTypes: {
     all: ["vehicle-types"] as const,

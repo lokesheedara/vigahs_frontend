@@ -4,17 +4,24 @@ import { X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import { Select, type SelectOption } from "@/components/ui/select"
+import { SegmentedControl } from "@/components/ui/segmented-control"
+import { InlineField } from "@/components/module-kit/inline-field"
 import type { Branch } from "@/src/types/domain"
-import {
-  PETTY_CASH_ENTRY_TYPE_LABELS,
-  type PettyCashEntryType,
-} from "@/src/types/petty-cash"
+import type { PettyCashEntryType } from "@/src/types/petty-cash"
 
 /** Sentinel option values representing "no filter". */
-const ALL_TYPES = "__all_types__"
+const ALL_MOVEMENTS = "ALL"
 const ALL_BRANCHES = "__all_branches__"
+
+type MovementSegment = PettyCashEntryType | typeof ALL_MOVEMENTS
+
+const MOVEMENT_OPTIONS = [
+  { value: ALL_MOVEMENTS, label: "All" },
+  { value: "CREDIT", label: "Cash in" },
+  { value: "DEBIT", label: "Cash out" },
+] as const
+
 
 export interface PettyCashFiltersValue {
   entryType: PettyCashEntryType | undefined
@@ -33,24 +40,45 @@ export const emptyPettyCashFilters: PettyCashFiltersValue = {
   branchId: undefined,
 }
 
-interface PettyCashFiltersProps {
+interface FilterProps {
   value: PettyCashFiltersValue
   onChange: (value: PettyCashFiltersValue) => void
+}
+
+/** All / Cash in / Cash out — the ledger's direction segments. */
+export function MovementFilter({ value, onChange }: FilterProps) {
+  return (
+    <SegmentedControl<MovementSegment>
+      aria-label="Filter by movement type"
+      options={MOVEMENT_OPTIONS}
+      value={value.entryType ?? ALL_MOVEMENTS}
+      onValueChange={(next) =>
+        onChange({ ...value, entryType: next === ALL_MOVEMENTS ? undefined : next })
+      }
+    />
+  )
+}
+
+interface PettyCashFiltersProps extends FilterProps {
   /** Only ROOT_ADMIN sees the branch dropdown — an ADMIN is always scoped. */
   showBranchFilter: boolean
   branches?: Branch[]
   branchesLoading?: boolean
 }
 
-const TYPE_OPTIONS: SelectOption[] = [
-  { value: ALL_TYPES, label: "All movements" },
-  { value: "CREDIT", label: PETTY_CASH_ENTRY_TYPE_LABELS.CREDIT },
-  { value: "DEBIT", label: PETTY_CASH_ENTRY_TYPE_LABELS.DEBIT },
-]
+function isFiltered(value: PettyCashFiltersValue): boolean {
+  return (
+    Boolean(value.entryType) ||
+    value.category.trim() !== "" ||
+    Boolean(value.dateFrom) ||
+    Boolean(value.dateTo) ||
+    Boolean(value.branchId)
+  )
+}
 
 /**
- * Direction, category, date-range (and, for root, branch) filters for the petty
- * cash ledger. The same values also drive the balance totals, so a filtered view
+ * Category, date-range (and, for root, branch) filters for the petty cash
+ * ledger. The same window also drives the balance totals, so a filtered view
  * shows the net movement for exactly the rows listed.
  */
 export function PettyCashFilters({
@@ -65,46 +93,19 @@ export function PettyCashFilters({
     ...(branches ?? []).map((branch) => ({ value: branch.id, label: branch.name })),
   ]
 
-  const hasActiveFilters =
-    Boolean(value.entryType) ||
-    value.category.trim() !== "" ||
-    Boolean(value.dateFrom) ||
-    Boolean(value.dateTo) ||
-    Boolean(value.branchId)
-
   return (
-    <div className="flex flex-wrap items-end gap-3">
-      <div className="grid gap-1.5">
-        <Label htmlFor="petty-cash-type-filter">Movement</Label>
-        <Select
-          id="petty-cash-type-filter"
-          aria-label="Filter by movement type"
-          className="w-40"
-          placeholder="All movements"
-          items={TYPE_OPTIONS}
-          value={value.entryType ?? ALL_TYPES}
-          onValueChange={(next) =>
-            onChange({
-              ...value,
-              entryType: next === ALL_TYPES ? undefined : (next as PettyCashEntryType),
-            })
-          }
-        />
-      </div>
-
-      <div className="grid gap-1.5">
-        <Label htmlFor="petty-cash-category-filter">Category</Label>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <InlineField id="petty-cash-category-filter" label="Category">
         <Input
           id="petty-cash-category-filter"
-          className="w-44"
+          className="w-36"
           placeholder="e.g. fuel"
           value={value.category}
           onChange={(event) => onChange({ ...value, category: event.target.value })}
         />
-      </div>
+      </InlineField>
 
-      <div className="grid gap-1.5">
-        <Label htmlFor="petty-cash-date-from">From date</Label>
+      <InlineField id="petty-cash-date-from" label="From date">
         <Input
           id="petty-cash-date-from"
           type="date"
@@ -113,10 +114,9 @@ export function PettyCashFilters({
           max={value.dateTo || undefined}
           onChange={(event) => onChange({ ...value, dateFrom: event.target.value })}
         />
-      </div>
+      </InlineField>
 
-      <div className="grid gap-1.5">
-        <Label htmlFor="petty-cash-date-to">To date</Label>
+      <InlineField id="petty-cash-date-to" label="To date">
         <Input
           id="petty-cash-date-to"
           type="date"
@@ -125,30 +125,23 @@ export function PettyCashFilters({
           min={value.dateFrom || undefined}
           onChange={(event) => onChange({ ...value, dateTo: event.target.value })}
         />
-      </div>
+      </InlineField>
 
       {showBranchFilter && (
-        <div className="grid gap-1.5">
-          <Label htmlFor="petty-cash-branch-filter">Branch</Label>
-          <Select
-            id="petty-cash-branch-filter"
-            aria-label="Filter by branch"
-            className="w-56"
-            placeholder={branchesLoading ? "Loading branches…" : "All branches"}
-            disabled={branchesLoading}
-            items={branchOptions}
-            value={value.branchId ?? ALL_BRANCHES}
-            onValueChange={(next) =>
-              onChange({
-                ...value,
-                branchId: next === ALL_BRANCHES ? undefined : next,
-              })
-            }
-          />
-        </div>
+        <Select
+          aria-label="Filter by branch"
+          className="w-48"
+          placeholder={branchesLoading ? "Loading branches…" : "All branches"}
+          disabled={branchesLoading}
+          items={branchOptions}
+          value={value.branchId ?? ALL_BRANCHES}
+          onValueChange={(next) =>
+            onChange({ ...value, branchId: next === ALL_BRANCHES ? undefined : next })
+          }
+        />
       )}
 
-      {hasActiveFilters && (
+      {isFiltered(value) && (
         <Button variant="ghost" size="sm" onClick={() => onChange(emptyPettyCashFilters)}>
           <X />
           Clear filters

@@ -34,6 +34,8 @@ export const API_ENDPOINTS = {
   EMPLOYEES: {
     /** GET (list) / POST (create) — note the trailing slash required by the API */
     ROOT: "/employees/",
+    /** GET (detail) / PATCH (partial update) */
+    detail: (employeeId: string) => `/employees/${employeeId}`,
     /** POST (apply) / GET (list) leave applications for an employee */
     leaves: (employeeId: string) => `/employees/${employeeId}/leaves`,
     /** GET - leave balance for an employee */
@@ -55,6 +57,16 @@ export const API_ENDPOINTS = {
     DETAIL: (id: string) => `/invoices/${id}`,
     /** GET raw file bytes for a single invoice by id */
     DOWNLOAD: (id: string) => `/invoices/${id}/download`,
+  },
+  INVOICE_ENTRIES: {
+    /** GET (one year of the register, `?year=` required) / POST (add a line) */
+    ROOT: '/invoice-entries',
+    /** GET per-month totals for a year. Declared before `{entry_id}` server-side. */
+    MONTHLY: '/invoice-entries/monthly',
+    /** GET / PATCH / DELETE a single register line */
+    DETAIL: (id: string) => `/invoice-entries/${id}`,
+    /** PUT (link an uploaded document) / DELETE (unlink it) */
+    DOCUMENT: (id: string) => `/invoice-entries/${id}/document`,
   },
   VEHICLE_TYPES: {
     /**

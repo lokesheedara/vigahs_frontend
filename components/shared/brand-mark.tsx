@@ -4,7 +4,7 @@ import logo from "@/public/logo.png"
 import { cn } from "@/lib/utils"
 
 interface BrandMarkProps {
-  /** "default" sits on app surfaces; "ink" sits on the navy chart panels. */
+  /** "default" sits on app surfaces; "ink" sits on darker hero panels. */
   tone?: "default" | "ink"
   /** Seal size in px. */
   size?: number
@@ -24,8 +24,8 @@ export function BrandMark({ tone = "default", size = 36, compact, className }: B
         height={size}
         priority
         className={cn(
-          "shrink-0 rounded-full bg-white object-contain",
-          tone === "ink" ? "ring-2 ring-white/15" : "ring-1 ring-border"
+          "shrink-0 rounded-full bg-foam object-contain",
+          tone === "ink" ? "ring-2 ring-white/15" : "ring-1 ring-sea/40"
         )}
         style={{ width: size, height: size }}
       />

@@ -1,6 +1,6 @@
 "use client"
 
-import { LogOutIcon } from "lucide-react"
+import { ChevronDownIcon, LogOutIcon } from "lucide-react"
 
 import {
   DropdownMenu,
@@ -15,39 +15,48 @@ import { useAuth } from "@/src/hooks/use-auth"
 import { roleLabel } from "@/src/lib/auth/roles"
 import { initials } from "@/src/lib/format"
 
+const AVATAR_FALLBACK = "bg-sea/12 font-medium text-sea"
+
+/**
+ * Avatar block at the right of the top bar: avatar, name and role with a
+ * chevron, opening the account menu (who you are, sign out).
+ */
 export function UserMenu() {
   const { user, logout, isLoggingOut } = useAuth()
 
   if (!user) return null
+  const role = roleLabel(user.role)
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="flex items-center gap-2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        aria-label="Open account menu"
+        className="group flex h-11 items-center gap-2.5 rounded-full pr-1 pl-1 outline-none transition-colors hover:bg-overlay/[0.04] focus-visible:ring-4 focus-visible:ring-ring/25 data-popup-open:bg-overlay/[0.04] motion-reduce:transition-none sm:pr-3"
+        aria-label={`Account menu for ${user.full_name}`}
       >
-        <Avatar className="size-9 ring-1 ring-border">
-          <AvatarFallback className="bg-ink font-medium text-white">
-            {initials(user.full_name)}
-          </AvatarFallback>
+        <Avatar className="size-9 shadow-raised">
+          <AvatarFallback className={AVATAR_FALLBACK}>{initials(user.full_name)}</AvatarFallback>
         </Avatar>
+        <span className="hidden min-w-0 text-left leading-tight sm:block">
+          <span className="block max-w-36 truncate text-sm font-medium text-foreground">{user.full_name}</span>
+          <span className="block max-w-36 truncate text-xs text-muted-foreground">{role}</span>
+        </span>
+        <ChevronDownIcon
+          className="hidden size-4 text-muted-foreground transition-transform group-data-popup-open:rotate-180 motion-reduce:transition-none sm:block"
+          aria-hidden
+        />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="min-w-56">
-        <div className="flex items-center gap-3 px-2 py-2">
-          <Avatar className="size-9">
-            <AvatarFallback className="bg-primary/10 text-primary">
-              {initials(user.full_name)}
-            </AvatarFallback>
+      <DropdownMenuContent className="min-w-64">
+        <div className="flex items-center gap-3 px-2.5 py-2.5">
+          <Avatar className="size-10">
+            <AvatarFallback className={AVATAR_FALLBACK}>{initials(user.full_name)}</AvatarFallback>
           </Avatar>
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-foreground">
-              {user.full_name}
-            </p>
+            <p className="truncate text-sm font-medium text-foreground">{user.full_name}</p>
             <p className="truncate text-xs text-muted-foreground">{user.email}</p>
           </div>
         </div>
-        <div className="px-2 pb-1.5">
-          <span className="text-xs text-muted-foreground">{roleLabel(user.role)}</span>
+        <div className="px-2.5 pb-2">
+          <span className="inline-flex rounded-full bg-sea/10 px-2.5 py-0.5 text-xs font-medium text-sea">{role}</span>
         </div>
         <DropdownMenuSeparator />
         <DropdownMenuItem
@@ -58,7 +67,7 @@ export function UserMenu() {
           }}
           closeOnClick={false}
         >
-          {isLoggingOut ? <Spinner className="text-destructive" /> : <LogOutIcon />}
+          {isLoggingOut ? <Spinner className="text-alarm" /> : <LogOutIcon />}
           {isLoggingOut ? "Signing out…" : "Sign out"}
         </DropdownMenuItem>
       </DropdownMenuContent>

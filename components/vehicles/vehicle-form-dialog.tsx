@@ -22,6 +22,7 @@ import { Label } from "@/components/ui/label"
 import { Select } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
+import { typeSelectPlaceholder } from "@/components/module-kit/asset-filters"
 import { Field } from "@/components/shared/field"
 import { useCreateVehicle, useUpdateVehicle } from "@/src/hooks/use-vehicles"
 import {
@@ -115,6 +116,11 @@ interface VehicleFormDialogProps {
   showBranchSelector: boolean
   branches?: Branch[]
   branchesLoading?: boolean
+  /**
+   * Root admin viewing as a branch: a new record goes to this branch, and the
+   * selector shows it locked rather than offering a choice.
+   */
+  lockedBranchId?: string
 }
 
 /**
@@ -135,6 +141,7 @@ export function VehicleFormDialog({
   showBranchSelector,
   branches,
   branchesLoading,
+  lockedBranchId,
 }: VehicleFormDialogProps) {
   const isEdit = Boolean(vehicle)
   const requireBranch = showBranchSelector && !isEdit
@@ -162,8 +169,13 @@ export function VehicleFormDialog({
   React.useEffect(() => {
     if (!open) return
     setSubmitError(null)
-    reset(vehicle ? vehicleToFormValues(vehicle) : emptyVehicleFormValues())
-  }, [open, vehicle, reset])
+    // A root admin viewing as a branch starts on that branch.
+    reset(
+      vehicle
+        ? vehicleToFormValues(vehicle)
+        : { ...emptyVehicleFormValues(), branch_id: lockedBranchId ?? "" },
+    )
+  }, [open, vehicle, lockedBranchId, reset])
 
   const handleMutationError = (error: unknown) => {
     const message = getApiErrorMessage(error, "Could not save the vehicle.")
@@ -280,13 +292,7 @@ export function VehicleFormDialog({
                     items={typeOptions}
                     value={field.value || null}
                     onValueChange={field.onChange}
-                    placeholder={
-                      vehicleTypesLoading
-                        ? "Loading types…"
-                        : typeOptions.length
-                          ? "Select a type"
-                          : "No active vehicle types"
-                    }
+                    placeholder={typeSelectPlaceholder(vehicleTypesLoading, typeOptions.length, "vehicle")}
                     disabled={isPending || vehicleTypesLoading || typeOptions.length === 0}
                     aria-invalid={Boolean(errors.vehicle_type_id)}
                   />
@@ -319,6 +325,7 @@ export function VehicleFormDialog({
               label="Branch"
               htmlFor="vehicle-branch"
               error={errors.branch_id?.message}
+              hint={lockedBranchId ? "Set by the branch you are viewing as." : undefined}
               required
             >
               <Controller
@@ -331,7 +338,7 @@ export function VehicleFormDialog({
                     value={field.value || null}
                     onValueChange={field.onChange}
                     placeholder={branchesLoading ? "Loading branches…" : "Select a branch"}
-                    disabled={isPending || branchesLoading || branchOptions.length === 0}
+                    disabled={isPending || branchesLoading || branchOptions.length === 0 || Boolean(lockedBranchId)}
                     aria-invalid={Boolean(errors.branch_id)}
                   />
                 )}

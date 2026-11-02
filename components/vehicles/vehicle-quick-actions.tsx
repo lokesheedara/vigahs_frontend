@@ -5,10 +5,9 @@ import { CalendarCheck, Minus, Plus } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { GlassPanel } from "@/components/shared/glass-panel"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Separator } from "@/components/ui/separator"
 import { Spinner } from "@/components/ui/spinner"
 import { useUpdateVehicle } from "@/src/hooks/use-vehicles"
 import { getApiErrorMessage } from "@/src/lib/api/errors"
@@ -75,12 +74,8 @@ export function VehicleQuickActions({ vehicle }: VehicleQuickActionsProps) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Quick actions</CardTitle>
-      </CardHeader>
-      <Separator />
-      <CardContent className="space-y-5 pt-1">
+    <GlassPanel title="Quick actions" className="self-start">
+      <div className="space-y-5">
         <div className="space-y-2">
           <Label htmlFor="vehicle-emis-quick">EMIs remaining</Label>
           {emisRemaining === null ? (
@@ -148,7 +143,7 @@ export function VehicleQuickActions({ vehicle }: VehicleQuickActionsProps) {
             {vehicle.last_inspection_date ? formatDate(vehicle.last_inspection_date) : "never"}
           </p>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </GlassPanel>
   )
 }
