@@ -17,6 +17,12 @@ const SKIPPED_REQUEST_HEADERS = new Set(['host', 'connection', 'content-length',
  */
 const SKIPPED_RESPONSE_HEADERS = new Set(['content-encoding', 'content-length', 'transfer-encoding', 'connection']);
 
+/** Redirect statuses the proxy follows itself (see `proxyToBackend`). */
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
+
+/** Upper bound on backend redirects followed for one request. */
+const MAX_REDIRECTS = 3;
+
 /** Methods whose requests carry no body. */
 const BODYLESS_METHODS = new Set(['GET', 'HEAD']);
 
@@ -60,26 +66,62 @@ export function forwardResponseHeaders(upstream: Headers, origin: string): Heade
 }
 
 /**
+ * Where a backend redirect should be re-sent, or null to relay it as-is.
+ *
+ * Only redirects that stay on the backend host are followed, and they are
+ * re-aimed at the configured origin. The backend builds its Location from the
+ * scheme it sees, which behind a load balancer (e.g. Cloud Run) is `http`, so
+ * the raw Location would be a different origin than the `https` one we call.
+ */
+export function backendRedirectTarget(location: string, currentUrl: string, origin: string): string | null {
+  let target: URL;
+  try {
+    target = new URL(location, currentUrl);
+  } catch {
+    return null;
+  }
+  if (target.hostname !== new URL(origin).hostname) return null;
+  return `${origin}${target.pathname}${target.search}`;
+}
+
+/**
  * Forward one request to the backend and relay its response.
  *
- * Redirects are followed here, server-side. FastAPI answers `/employees` with
- * a 307 to `/employees/`, and Next.js strips trailing slashes, so relaying the
- * redirect to the browser would loop forever. The body is buffered (uploads
- * are capped at a few MB by the backend) so it can be re-sent on a 307/308.
+ * Backend redirects are followed here, server-side, with the same headers.
+ * fetch's own redirect handling can't be used: it drops the Authorization and
+ * Cookie headers when the Location's origin differs (http vs https behind
+ * Cloud Run), so the retried request reaches the backend unauthenticated
+ * ("Could not validate credentials"). Relaying redirects to the browser isn't
+ * an option either: Next.js strips trailing slashes, so a FastAPI 307 from
+ * `/x` to `/x/` would loop. The body is buffered (uploads are capped at a few
+ * MB by the backend) so it can be re-sent on a 307/308.
  */
 export async function proxyToBackend(request: Request): Promise<Response> {
   const origin = backendOrigin();
-  const hasBody = !BODYLESS_METHODS.has(request.method);
+  const headers = forwardRequestHeaders(request.headers, request.url);
+  let method = request.method;
+  let body = BODYLESS_METHODS.has(method) ? undefined : await request.arrayBuffer();
+  let url = upstreamUrl(request.url, origin);
 
   let upstream: Response;
   try {
-    upstream = await fetch(upstreamUrl(request.url, origin), {
-      method: request.method,
-      headers: forwardRequestHeaders(request.headers, request.url),
-      body: hasBody ? await request.arrayBuffer() : undefined,
-      redirect: 'follow',
-      cache: 'no-store',
-    });
+    for (let redirects = 0; ; redirects++) {
+      upstream = await fetch(url, { method, headers, body, redirect: 'manual', cache: 'no-store' });
+
+      const location = upstream.headers.get('location');
+      if (!REDIRECT_STATUSES.has(upstream.status) || !location || redirects >= MAX_REDIRECTS) break;
+      const next = backendRedirectTarget(location, url, origin);
+      if (!next) break;
+
+      // Free the redirect response's connection before the next hop.
+      await upstream.body?.cancel();
+      // 303 (and 301/302 after a POST) switch to a body-less GET, as browsers do.
+      if (upstream.status === 303 || ((upstream.status === 301 || upstream.status === 302) && method === 'POST')) {
+        method = 'GET';
+        body = undefined;
+      }
+      url = next;
+    }
   } catch {
     return Response.json({ detail: 'The server could not reach the backend. Please try again shortly.' }, { status: 502 });
   }

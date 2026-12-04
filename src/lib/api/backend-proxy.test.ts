@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { backendOrigin, forwardRequestHeaders, forwardResponseHeaders, upstreamUrl } from './backend-proxy';
+import {
+  backendOrigin,
+  backendRedirectTarget,
+  forwardRequestHeaders,
+  forwardResponseHeaders,
+  upstreamUrl,
+} from './backend-proxy';
 
 const ORIGIN = 'http://api:8000';
 
@@ -52,5 +58,29 @@ describe('forwardResponseHeaders', () => {
   it('points redirects to the internal backend back at this site', () => {
     const headers = forwardResponseHeaders(new Headers({ location: 'http://api:8000/api/v1/invoices/' }), ORIGIN);
     expect(headers.get('location')).toBe('/api/v1/invoices/');
+  });
+});
+
+describe('backendRedirectTarget', () => {
+  const HTTPS_ORIGIN = 'https://vigahs-backend-abc-as.a.run.app';
+
+  it('re-aims an http Location from the backend at the https origin', () => {
+    expect(
+      backendRedirectTarget(
+        'http://vigahs-backend-abc-as.a.run.app/api/v1/employees/?active_only=true',
+        `${HTTPS_ORIGIN}/api/v1/employees?active_only=true`,
+        HTTPS_ORIGIN,
+      ),
+    ).toBe(`${HTTPS_ORIGIN}/api/v1/employees/?active_only=true`);
+  });
+
+  it('resolves a relative Location against the current request', () => {
+    expect(backendRedirectTarget('/api/v1/invoices/', `${ORIGIN}/api/v1/invoices`, ORIGIN)).toBe(
+      `${ORIGIN}/api/v1/invoices/`,
+    );
+  });
+
+  it('does not follow redirects to another host', () => {
+    expect(backendRedirectTarget('https://evil.example/steal', `${ORIGIN}/api/v1/x`, ORIGIN)).toBeNull();
   });
 });
