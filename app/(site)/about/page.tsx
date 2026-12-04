@@ -3,12 +3,12 @@ import { ClientMarquee } from "@/components/site/pages/client-marquee";
 import { CtaBand } from "@/components/site/pages/cta-band";
 import { ReachMap } from "@/components/site/pages/reach-map";
 import { Reveal } from "@/components/site/reveal";
-import { clients, company, facts, values, whyChooseUs } from "@/content/company";
+import { clients, company, facts, services, values, whyChooseUs } from "@/content/company";
 
 export const metadata = {
   title: "About",
   description:
-    "Vigahs Technologies, established in 2005: Singapore specialists in rigging and testing for the marine, offshore and oil & gas industries.",
+    "Vigahs Technologies, established in 2005: Singapore ship mechanics overhauling engines and shipboard machinery for the marine, offshore and oil & gas industries.",
 };
 
 export default function AboutPage() {
@@ -20,7 +20,7 @@ export default function AboutPage() {
       <header className="px-4 pb-16 pt-32 sm:px-6 lg:px-10 lg:pb-24 lg:pt-40">
         <div className="mx-auto max-w-7xl">
           <h1 className="max-w-4xl text-4xl leading-[1.02] tracking-tight sm:text-5xl lg:text-7xl">
-            Rigging and testing since {facts.foundedYear}
+            Inside the engine room since {facts.foundedYear}
           </h1>
           <p className="mt-10 max-w-3xl text-xl leading-relaxed text-foam/85 sm:text-2xl">{lead}</p>
         </div>
@@ -34,10 +34,8 @@ export default function AboutPage() {
               <dd className="font-display mt-1 text-4xl tabular-nums">{facts.foundedYear}</dd>
             </div>
             <div>
-              <dt className="text-sm text-mist">Load testing capacity</dt>
-              <dd className="font-display mt-1 text-4xl tabular-nums">
-                up to {facts.maxLoadTestingCapacityTons.toLocaleString("en-US")} t
-              </dd>
+              <dt className="text-sm text-mist">Services</dt>
+              <dd className="font-display mt-1 text-4xl tabular-nums">{services.length}</dd>
             </div>
             <div>
               <dt className="text-sm text-mist">Countries of presence</dt>
@@ -109,8 +107,8 @@ export default function AboutPage() {
       </section>
 
       <CtaBand
-        title="Talk to the people who do the lifting"
-        body="Tell us about the equipment or the job. We reply with a free quote."
+        title="Talk to the mechanics who do the work"
+        body="Tell us about the machinery or the job. We reply with a free quote."
         phone={{ label: "Call the yard", href: `tel:${phone.replace(/\s/g, "")}` }}
       />
     </>

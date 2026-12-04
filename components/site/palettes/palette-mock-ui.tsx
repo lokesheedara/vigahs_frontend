@@ -7,19 +7,19 @@ const SIDEBAR_ITEMS = [
 ] as const;
 
 const STATS = [
-  { label: "Load tested", figure: "128 t", accent: true },
+  { label: "Hours logged", figure: "1,284", accent: true },
   { label: "Utilisation", figure: "94%", accent: false },
   { label: "Open jobs", figure: "12", accent: false },
 ] as const;
 
-/** Tested (sea) against booked (bronze) per day, as a share of the tallest bar. */
+/** Completed (sea) against booked (bronze) jobs per day, as a share of the tallest bar. */
 const BARS = [
-  { tested: 45, booked: 30 },
-  { tested: 60, booked: 42 },
-  { tested: 38, booked: 55 },
-  { tested: 78, booked: 50 },
-  { tested: 66, booked: 72 },
-  { tested: 92, booked: 60 },
+  { done: 45, booked: 30 },
+  { done: 60, booked: 42 },
+  { done: 38, booked: 55 },
+  { done: 78, booked: 50 },
+  { done: 66, booked: 72 },
+  { done: 92, booked: 60 },
 ] as const;
 
 const CHIP = "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1";
@@ -76,7 +76,7 @@ export function PaletteMockUi() {
               <span className="flex items-center gap-3">
                 <span className="flex items-center gap-1">
                   <span className="size-2 rounded-sm bg-sea" />
-                  Tested
+                  Completed
                 </span>
                 <span className="flex items-center gap-1">
                   <span className="size-2 rounded-sm bg-bronze" />
@@ -85,9 +85,9 @@ export function PaletteMockUi() {
               </span>
             </div>
             <div className="mt-3 flex h-20 items-end gap-2 border-b border-steel">
-              {BARS.map(({ tested, booked }, index) => (
+              {BARS.map(({ done, booked }, index) => (
                 <div key={index} className="flex h-full flex-1 items-end gap-0.5">
-                  <span className="flex-1 rounded-t-sm bg-sea" style={{ height: `${tested}%` }} />
+                  <span className="flex-1 rounded-t-sm bg-sea" style={{ height: `${done}%` }} />
                   <span className="flex-1 rounded-t-sm bg-bronze" style={{ height: `${booked}%` }} />
                 </div>
               ))}

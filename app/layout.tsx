@@ -44,7 +44,7 @@ export const metadata: Metadata = {
     template: "%s | Vigahs Technologies",
   },
   description:
-    "Ship repair, engine overhaul and machinery services for vessels calling at Singapore, since 2004.",
+    "Ship repair, engine overhaul and machinery services for vessels calling at Singapore, since 2005.",
 };
 
 /**

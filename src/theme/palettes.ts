@@ -51,7 +51,7 @@ export const PALETTES = [
   {
     id: 'night-dock',
     name: 'Night dock',
-    description: 'Abyss navy, propeller bronze and sea blue. The current look.',
+    description: 'Abyss navy, machinery bronze and sea blue. The current look.',
     colors: {
       abyss: '#061827',
       abyssDeep: '#04111d',

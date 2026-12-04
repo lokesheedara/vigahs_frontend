@@ -7,7 +7,7 @@ import { company, services } from "@/content/company";
 export const metadata = {
   title: "Contact",
   description:
-    "Request a quote or call the Vigahs yard at 52 Tuas Crescent, Singapore. Rigging and load testing available around the clock for urgent jobs.",
+    "Request a quote or call the Vigahs yard at 52 Tuas Crescent, Singapore. Mechanics available around the clock for breakdowns and urgent jobs.",
 };
 
 const telHref = (n: string) => `tel:${n.replace(/\s/g, "")}`;

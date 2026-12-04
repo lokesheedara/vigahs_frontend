@@ -2,7 +2,7 @@ import { HardHat } from "lucide-react";
 import { crew, safety, shift } from "@/content/yard-data";
 import { PALETTE_VAR, mix } from "../palette-colors";
 
-/** Who is on shift and where, by initials and role. */
+/** Mechanics, fitters and machinists on shift and where they are, by initials and role. */
 export function CrewOnShift() {
   const roles = Array.from(
     crew.reduce((map, c) => map.set(c.role, (map.get(c.role) ?? 0) + 1), new Map<string, number>())

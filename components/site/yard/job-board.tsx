@@ -1,16 +1,16 @@
-import { CircleCheck, CircleDashed, FileClock, Gauge, Hourglass, type LucideIcon } from "lucide-react";
+import { CircleCheck, CircleDashed, Gauge, Hourglass, PackageSearch, type LucideIcon } from "lucide-react";
 import { jobs, type JobStatus } from "@/content/yard-data";
 import { cn } from "@/lib/utils";
 
 const jobMeta: Record<JobStatus, { icon: LucideIcon; tone: string; label: string }> = {
   queued: { icon: CircleDashed, tone: "text-mist", label: "Queued" },
   "in progress": { icon: Hourglass, tone: "text-foam", label: "In progress" },
-  testing: { icon: Gauge, tone: "text-sea", label: "Testing" },
-  "awaiting certificate": { icon: FileClock, tone: "text-mist", label: "Awaiting certificate" },
+  "trial run": { icon: Gauge, tone: "text-sea", label: "Trial run" },
+  "awaiting parts": { icon: PackageSearch, tone: "text-mist", label: "Awaiting parts" },
   complete: { icon: CircleCheck, tone: "text-ok", label: "Complete" },
 };
 
-/** Open work orders on the yard today. */
+/** Open work orders in the workshop and on board today. */
 export function JobBoard() {
   return (
     <div className="-mx-5 overflow-x-auto px-5 sm:-mx-6 sm:px-6" tabIndex={0} aria-label="Job board, scrolls sideways on small screens">

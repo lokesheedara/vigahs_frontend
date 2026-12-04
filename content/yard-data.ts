@@ -2,7 +2,7 @@
  * SAMPLE DATA for the public "Live yard" showcase at /yard.
  *
  * Everything here is illustrative: equipment IDs, vessels, jobs, crew initials,
- * test results and conditions are invented to demonstrate what the yard
+ * readings, job reports and conditions are invented to demonstrate what the yard
  * dashboard looks like. Vessel names are fictional; clients are described by
  * type only. Nothing in this file is a real record and the UI must always show
  * the "Sample data for demonstration" note next to it.
@@ -10,6 +10,11 @@
  * Initial values are fixed (or come from a seeded generator) so server and
  * client render the same markup; live ticking starts on the client.
  */
+
+import type { services } from "@/content/company";
+
+/** Service category slugs, used to tag jobs. */
+export type ServiceSlug = (typeof services)[number]["slug"];
 
 export const YARD_SAMPLE_NOTE = "Sample data for demonstration. Not live operational records.";
 
@@ -43,12 +48,12 @@ export interface Bay {
 export const YARD_SIZE = { w: 12, d: 7, sea: 4.4 } as const;
 
 export const bays: Bay[] = [
-  { id: "workshop", name: "Workshop and gear store", kind: "building", x: 0.4, y: 0.4, w: 3.0, d: 2.2, h: 1.35 },
-  { id: "bay-a", name: "Test bay A", kind: "pad", x: 4.0, y: 0.4, w: 4.0, d: 2.8, h: 0.14 },
-  { id: "spooling", name: "Spooling shed", kind: "building", x: 8.7, y: 0.4, w: 2.9, d: 2.4, h: 1.1 },
-  { id: "plant", name: "Plant room", kind: "building", x: 0.4, y: 3.3, w: 2.0, d: 1.7, h: 0.8 },
-  { id: "hydraulic", name: "Hydraulic test bed", kind: "pad", x: 3.1, y: 3.7, w: 3.1, d: 1.9, h: 0.32 },
-  { id: "bay-b", name: "Test bay B (water bags)", kind: "pad", x: 7.0, y: 3.5, w: 4.6, d: 2.3, h: 0.14 },
+  { id: "machine-shop", name: "Machine shop", kind: "building", x: 0.4, y: 0.4, w: 3.0, d: 2.2, h: 1.35 },
+  { id: "test-bay", name: "Engine test bay", kind: "pad", x: 4.0, y: 0.4, w: 4.0, d: 2.8, h: 0.14 },
+  { id: "turbo-shop", name: "Turbo and injector shop", kind: "building", x: 8.7, y: 0.4, w: 2.9, d: 2.4, h: 1.1 },
+  { id: "plant", name: "Cleaning and plant room", kind: "building", x: 0.4, y: 3.3, w: 2.0, d: 1.7, h: 0.8 },
+  { id: "fitting", name: "Fitting and press bay", kind: "pad", x: 3.1, y: 3.7, w: 3.1, d: 1.9, h: 0.32 },
+  { id: "laydown", name: "Laydown and spares", kind: "pad", x: 7.0, y: 3.5, w: 4.6, d: 2.3, h: 0.14 },
   { id: "quay", name: "Quay apron", kind: "quay", x: 0, y: 6.2, w: 12, d: 0.8, h: 0.08 },
 ];
 
@@ -57,20 +62,28 @@ export const bays: Bay[] = [
 /* -------------------------------------------------------------------------- */
 
 export type MachineType =
-  | "load-cell"
-  | "water-bag"
-  | "hydraulic-bed"
-  | "spooler"
+  | "test-bench"
+  | "pump-rig"
+  | "injector-stand"
+  | "valve-grinder"
+  | "balancing-machine"
+  | "cleaning-tank"
+  | "lathe"
+  | "boring-machine"
+  | "press"
+  | "compressor"
   | "crane"
-  | "winch"
-  | "generator"
-  | "compressor";
+  | "forklift"
+  | "van";
+
+/** Readings taken from the engine during the featured run-in. */
+export type RunChannel = "speed" | "exhaust" | "lubeOil";
 
 /** How a reading moves while the machine is working. */
 export type MetricBehaviour =
   | { kind: "steady"; jitter: number }
   | { kind: "climb"; rate: number }
-  | { kind: "proof-cycle" };
+  | { kind: "run-in"; channel: RunChannel };
 
 export interface Metric {
   label: string;
@@ -104,52 +117,74 @@ export interface Machine {
 const steady = (jitter: number): MetricBehaviour => ({ kind: "steady", jitter });
 const climb = (rate: number): MetricBehaviour => ({ kind: "climb", rate });
 
-/* --- The featured proof test on the 1,500 t load cell ---------------------- */
+/* --- The featured run-in on engine test bench TB-01 ------------------------ */
 
-export const featuredTest = {
-  machineId: "LC-1500",
-  item: "Spreader beam SB-1200",
-  vessel: "Kestrel Lift 3000",
-  swl: 1200,
-  proof: 1320,
-  capacity: 1500,
+export const featuredRun = {
+  machineId: "TB-01",
+  engine: "Port main engine",
+  vessel: "Lion Harbour 7",
+  /** High-speed four-stroke engine, after a major overhaul. */
+  ratedRpm: 1800,
+  idleRpm: 650,
+  /** Overspeed trip, 115% of rated speed. */
+  tripRpm: 2070,
+  /** Exhaust gas temperature alarm. */
+  exhaustAlarmC: 480,
+  /** Low lube oil pressure alarm. */
+  lubeOilLowBar: 1.5,
 } as const;
 
-/** One proof-test cycle, in ticks. Stages are ramps and holds. */
-const PROOF_STAGES: { to: number; ticks: number; label: string }[] = [
-  { to: 0.25, ticks: 8, label: "Ramping to 25% of SWL" },
-  { to: 0.25, ticks: 6, label: "Holding 25% of SWL" },
-  { to: 0.5, ticks: 6, label: "Ramping to 50% of SWL" },
-  { to: 0.5, ticks: 6, label: "Holding 50% of SWL" },
-  { to: 0.75, ticks: 6, label: "Ramping to 75% of SWL" },
-  { to: 0.75, ticks: 6, label: "Holding 75% of SWL" },
-  { to: 1, ticks: 6, label: "Ramping to SWL" },
-  { to: 1, ticks: 6, label: "Holding at SWL" },
-  { to: 1.1, ticks: 6, label: "Ramping to proof load" },
-  { to: 1.1, ticks: 26, label: "Holding proof load" },
-  { to: 0, ticks: 10, label: "Releasing load" },
-  { to: 0, ticks: 8, label: "Unloaded, zero check" },
+const IDLE = featuredRun.idleRpm / featuredRun.ratedRpm;
+
+/** One run-in programme, in ticks. Stages are ramps and holds, as a share of rated speed. */
+const RUN_STAGES: { to: number; ticks: number; label: string }[] = [
+  { to: IDLE, ticks: 4, label: "Starting, building oil pressure" },
+  { to: IDLE, ticks: 8, label: "Idling, checking for leaks" },
+  { to: 0.5, ticks: 5, label: "Ramping to 50% speed" },
+  { to: 0.5, ticks: 8, label: "Running in at 50%" },
+  { to: 0.75, ticks: 5, label: "Ramping to 75% speed" },
+  { to: 0.75, ticks: 8, label: "Running in at 75%" },
+  { to: 1, ticks: 5, label: "Ramping to rated speed" },
+  { to: 1, ticks: 22, label: "Holding rated speed, readings logged" },
+  { to: IDLE, ticks: 6, label: "Back to idle for cool-down" },
+  { to: IDLE, ticks: 8, label: "Cooling down at idle" },
+  { to: 0, ticks: 4, label: "Stopping the engine" },
+  { to: 0, ticks: 6, label: "Stopped, crankcase checks" },
 ];
 
-export const PROOF_CYCLE_TICKS = PROOF_STAGES.reduce((sum, s) => sum + s.ticks, 0);
+export const RUN_CYCLE_TICKS = RUN_STAGES.reduce((sum, s) => sum + s.ticks, 0);
 
-/** Target load (tonnes) and stage for a tick within the proof cycle. */
-export function proofTarget(tick: number): { target: number; label: string; stage: number } {
-  const t = ((tick % PROOF_CYCLE_TICKS) + PROOF_CYCLE_TICKS) % PROOF_CYCLE_TICKS;
+/** Target engine speed (rpm) and stage for a tick within the run-in programme. */
+export function runTarget(tick: number): { target: number; label: string; stage: number } {
+  const t = ((tick % RUN_CYCLE_TICKS) + RUN_CYCLE_TICKS) % RUN_CYCLE_TICKS;
   let start = 0;
   let from = 0;
-  for (let i = 0; i < PROOF_STAGES.length; i++) {
-    const s = PROOF_STAGES[i];
+  for (let i = 0; i < RUN_STAGES.length; i++) {
+    const s = RUN_STAGES[i];
     if (t < start + s.ticks) {
       const k = (t - start + 1) / s.ticks;
       const eased = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
       const frac = from + (s.to - from) * eased;
-      return { target: frac * featuredTest.swl, label: s.label, stage: i };
+      return { target: frac * featuredRun.ratedRpm, label: s.label, stage: i };
     }
     start += s.ticks;
     from = s.to;
   }
-  return { target: 0, label: PROOF_STAGES[PROOF_STAGES.length - 1].label, stage: PROOF_STAGES.length - 1 };
+  return { target: 0, label: RUN_STAGES[RUN_STAGES.length - 1].label, stage: RUN_STAGES.length - 1 };
+}
+
+/**
+ * Steady-state readings for an engine speed: exhaust gas temperature rises
+ * with speed and load, lube oil pressure follows the attached pump.
+ */
+export function runReadings(rpm: number): Record<RunChannel, number> {
+  const k = Math.max(0, rpm) / featuredRun.ratedRpm;
+  const turning = rpm > 50;
+  return {
+    speed: rpm,
+    exhaust: turning ? 34 + 400 * Math.pow(k, 1.5) : 34,
+    lubeOil: turning ? 1.6 + 2.9 * k : 0,
+  };
 }
 
 /** Small seeded PRNG (mulberry32) so initial values match on server and client. */
@@ -164,222 +199,178 @@ export function seeded(seed: number) {
   };
 }
 
-/** Number of points kept in the load-cell trace. */
+/** Number of points kept in the engine-speed trace. */
 export const TRACE_LENGTH = 72;
-/** The tick the page opens on: mid-way through the proof hold. */
-export const START_TICK = 66;
+/** The tick the page opens on: mid-way through the hold at rated speed. */
+export const START_TICK = 54;
+/** Speed jitter (rpm) while the engine is turning. */
+export const RPM_JITTER = 8;
 
 export const initialTrace: number[] = (() => {
-  const rand = seeded(1500);
+  const rand = seeded(1800);
   const out: number[] = [];
   for (let i = START_TICK - TRACE_LENGTH + 1; i <= START_TICK; i++) {
-    const { target } = proofTarget(i);
-    out.push(Math.max(0, target + (rand() - 0.5) * 2.4));
+    const { target } = runTarget(i);
+    out.push(Math.max(0, target + (target > 50 ? (rand() - 0.5) * RPM_JITTER : 0)));
   }
   return out;
 })();
 
+const startRpm = initialTrace[initialTrace.length - 1];
+
 export const machines: Machine[] = [
   {
-    id: "LC-1500",
-    name: "Load cell 1,500 t",
-    type: "load-cell",
-    typeLabel: "Load cell",
-    bayId: "bay-a",
+    id: "TB-01",
+    name: "Engine test bench 1,200 kW",
+    type: "test-bench",
+    typeLabel: "Engine test bench with water brake",
+    bayId: "test-bay",
     pos: { x: 6.9, y: 1.9 },
     status: "testing",
-    utilisation: 88,
-    health: 97,
+    utilisation: 86,
+    health: 96,
     lastService: "2026-09-14",
     metric: {
-      label: "Load",
-      unit: "t",
-      value: initialTrace[initialTrace.length - 1],
+      label: "Engine speed",
+      unit: "rpm",
+      value: startRpm,
       min: 0,
-      max: 1500,
-      decimals: 1,
-      behaviour: { kind: "proof-cycle" },
+      max: featuredRun.tripRpm,
+      decimals: 0,
+      behaviour: { kind: "run-in", channel: "speed" },
     },
-    note: "Proof test of spreader beam SB-1200",
+    secondary: {
+      label: "Exhaust gas",
+      unit: "°C",
+      value: runReadings(startRpm).exhaust,
+      min: 0,
+      max: featuredRun.exhaustAlarmC,
+      decimals: 0,
+      behaviour: { kind: "run-in", channel: "exhaust" },
+    },
+    note: "Run-in of the port main engine, Lion Harbour 7",
   },
   {
-    id: "LC-1000",
-    name: "Load cell 1,000 t",
-    type: "load-cell",
-    typeLabel: "Load cell",
-    bayId: "bay-a",
+    id: "PR-01",
+    name: "Pump test rig",
+    type: "pump-rig",
+    typeLabel: "Pump test rig",
+    bayId: "test-bay",
     pos: { x: 5.0, y: 1.2 },
-    status: "running",
+    status: "testing",
     utilisation: 64,
-    health: 94,
+    health: 93,
     lastService: "2026-08-02",
-    metric: { label: "Load", unit: "t", value: 412.6, min: 380, max: 440, decimals: 1, behaviour: steady(1.2) },
-    note: "Bollard pull reference, quay side",
+    metric: { label: "Discharge", unit: "bar", value: 6.8, min: 6.5, max: 7.1, decimals: 1, behaviour: steady(0.08) },
+    secondary: { label: "Flow", unit: "m³/h", value: 84, min: 80, max: 88, decimals: 0, behaviour: steady(1.2) },
+    note: "Performance test, FW cooling pump after overhaul",
   },
   {
-    id: "LC-500",
-    name: "Load cell 500 t",
-    type: "load-cell",
-    typeLabel: "Load cell",
-    bayId: "hydraulic",
-    pos: { x: 3.9, y: 4.6 },
-    status: "testing",
-    utilisation: 71,
-    health: 92,
-    lastService: "2026-07-21",
-    metric: { label: "Load", unit: "t", value: 248.3, min: 240, max: 256, decimals: 1, behaviour: steady(0.8) },
-    note: "Pad-eye proof, 2× SWL hold",
-  },
-  {
-    id: "HTB-01",
-    name: "Hydraulic test bed 600 t",
-    type: "hydraulic-bed",
-    typeLabel: "Hydraulic test bed",
-    bayId: "hydraulic",
-    pos: { x: 5.5, y: 4.4 },
-    status: "testing",
-    utilisation: 76,
-    health: 89,
-    lastService: "2026-06-30",
-    metric: { label: "Ram pressure", unit: "bar", value: 412, min: 400, max: 425, decimals: 0, behaviour: steady(2.5) },
-    secondary: { label: "Ram stroke", unit: "mm", value: 38.2, min: 37, max: 40, decimals: 1, behaviour: steady(0.2) },
-    note: "Shackle batch proof, 2× WLL",
-  },
-  {
-    id: "WB-50A",
-    name: "Water-bag set 4 × 50 t",
-    type: "water-bag",
-    typeLabel: "Water-bag test set",
-    bayId: "bay-b",
-    pos: { x: 8.0, y: 4.4 },
-    status: "testing",
-    utilisation: 82,
-    health: 95,
-    lastService: "2026-09-03",
-    metric: { label: "Fill", unit: "%", value: 71.4, min: 0, max: 100, decimals: 1, behaviour: climb(0.35) },
-    secondary: { label: "Water weight", unit: "t", value: 142.8, min: 0, max: 200, decimals: 1, behaviour: climb(0.7) },
-    note: "Davit load test, Selat Tempest",
-  },
-  {
-    id: "WB-35B",
-    name: "Water-bag 35 t",
-    type: "water-bag",
-    typeLabel: "Water-bag test set",
-    bayId: "bay-b",
-    pos: { x: 9.6, y: 5.0 },
+    id: "LT-01",
+    name: "Heavy-duty lathe, 6 m bed",
+    type: "lathe",
+    typeLabel: "Centre lathe",
+    bayId: "machine-shop",
+    pos: { x: 1.2, y: 1.3 },
     status: "running",
-    utilisation: 58,
-    health: 91,
-    lastService: "2026-08-19",
-    metric: { label: "Fill", unit: "%", value: 36.0, min: 0, max: 100, decimals: 1, behaviour: climb(0.5) },
-    note: "Filling for crane overload test",
-  },
-  {
-    id: "WB-10C",
-    name: "Water-bag 10 t",
-    type: "water-bag",
-    typeLabel: "Water-bag test set",
-    bayId: "bay-b",
-    pos: { x: 10.9, y: 4.1 },
-    status: "idle",
-    utilisation: 12,
-    health: 96,
-    lastService: "2026-10-06",
-    metric: { label: "Fill", unit: "%", value: 0, min: 0, max: 100, decimals: 1, behaviour: steady(0) },
-    note: "Drained and folded, ready for hire",
-  },
-  {
-    id: "SP-02",
-    name: "Wire-rope spooler, hydraulic",
-    type: "spooler",
-    typeLabel: "Wire-rope spooling machine",
-    bayId: "spooling",
-    pos: { x: 10.4, y: 1.5 },
-    status: "running",
-    utilisation: 79,
+    utilisation: 78,
     health: 90,
-    lastService: "2026-09-22",
-    metric: { label: "Spooled", unit: "m", value: 986, min: 0, max: 2400, decimals: 0, behaviour: climb(2.6) },
-    secondary: { label: "Back tension", unit: "kN", value: 18.4, min: 17, max: 20, decimals: 1, behaviour: steady(0.3) },
-    note: "Ø48 mm rope onto anchor winch drum",
+    lastService: "2026-07-21",
+    metric: { label: "Spindle", unit: "rpm", value: 180, min: 170, max: 190, decimals: 0, behaviour: steady(3) },
+    secondary: { label: "Job done", unit: "%", value: 42, min: 0, max: 100, decimals: 0, behaviour: climb(0.6) },
+    note: "Turning a new shaft sleeve for FO purifier 1",
   },
   {
-    id: "SP-01",
-    name: "Cable and hose spooler",
-    type: "spooler",
-    typeLabel: "Cable and hose spooler",
-    bayId: "spooling",
+    id: "HB-01",
+    name: "Horizontal boring machine",
+    type: "boring-machine",
+    typeLabel: "Horizontal boring machine",
+    bayId: "machine-shop",
+    pos: { x: 2.7, y: 1.7 },
+    status: "running",
+    utilisation: 71,
+    health: 88,
+    lastService: "2026-06-30",
+    metric: { label: "Spindle", unit: "rpm", value: 62, min: 58, max: 66, decimals: 0, behaviour: steady(1.5) },
+    note: "Line-boring a reduction gearbox housing",
+  },
+  {
+    id: "OC-01",
+    name: "Overhead crane 10 t",
+    type: "crane",
+    typeLabel: "Overhead travelling crane",
+    bayId: "machine-shop",
+    pos: { x: 1.9, y: 0.8 },
+    status: "running",
+    utilisation: 55,
+    health: 94,
+    lastService: "2026-09-03",
+    metric: { label: "Hook load", unit: "t", value: 1.8, min: 1.7, max: 1.9, decimals: 1, behaviour: steady(0.02) },
+    note: "Lifting a cylinder head onto the bench",
+  },
+  {
+    id: "VG-01",
+    name: "Valve-seat grinding machine",
+    type: "valve-grinder",
+    typeLabel: "Valve and seat grinder",
+    bayId: "turbo-shop",
     pos: { x: 9.2, y: 2.3 },
     status: "maintenance",
     utilisation: 0,
     health: 68,
     lastService: "2026-10-27",
-    metric: { label: "Spooled", unit: "m", value: 0, min: 0, max: 1200, decimals: 0, behaviour: steady(0) },
-    note: "Level-wind gearbox seal replacement",
+    metric: { label: "Spindle", unit: "rpm", value: 0, min: 0, max: 400, decimals: 0, behaviour: steady(0) },
+    note: "Grinding head bearing renewal",
   },
   {
-    id: "MC-01",
-    name: "Mobile crane 100 t",
-    type: "crane",
-    typeLabel: "Mobile crane",
-    bayId: "quay",
-    pos: { x: 5.6, y: 6.55 },
+    id: "IT-01",
+    name: "Fuel injector test stand",
+    type: "injector-stand",
+    typeLabel: "Injector test stand",
+    bayId: "turbo-shop",
+    pos: { x: 9.9, y: 0.9 },
+    status: "testing",
+    utilisation: 69,
+    health: 92,
+    lastService: "2026-08-19",
+    metric: { label: "Opening pressure", unit: "bar", value: 312, min: 306, max: 318, decimals: 0, behaviour: steady(2) },
+    note: "Setting DG2 injectors, 5 of 8 done",
+  },
+  {
+    id: "BM-01",
+    name: "Turbo rotor balancing machine",
+    type: "balancing-machine",
+    typeLabel: "Dynamic balancing machine",
+    bayId: "turbo-shop",
+    pos: { x: 10.8, y: 1.8 },
     status: "running",
-    utilisation: 67,
-    health: 93,
-    lastService: "2026-08-28",
-    metric: { label: "Hook load", unit: "t", value: 22.4, min: 20, max: 25, decimals: 1, behaviour: steady(0.4) },
-    secondary: { label: "Radius", unit: "m", value: 14.0, min: 13.5, max: 14.5, decimals: 1, behaviour: steady(0.05) },
-    note: "Landing test weights at berth 2",
+    utilisation: 74,
+    health: 91,
+    lastService: "2026-09-22",
+    metric: { label: "Unbalance", unit: "g·mm", value: 4.2, min: 3.6, max: 4.8, decimals: 1, behaviour: steady(0.15) },
+    secondary: { label: "Rotor speed", unit: "rpm", value: 1200, min: 1180, max: 1220, decimals: 0, behaviour: steady(6) },
+    note: "Balancing turbocharger A rotor, Pulau Mariner",
   },
   {
-    id: "WN-01",
-    name: "Tugger winch 10 t",
-    type: "winch",
-    typeLabel: "Winch",
-    bayId: "quay",
-    pos: { x: 2.4, y: 6.55 },
-    status: "running",
-    utilisation: 44,
-    health: 88,
-    lastService: "2026-07-09",
-    metric: { label: "Line pull", unit: "t", value: 6.2, min: 5.5, max: 7, decimals: 1, behaviour: steady(0.15) },
-    note: "Hauling sling bundle to berth 1",
-  },
-  {
-    id: "WN-02",
-    name: "Test winch 30 t",
-    type: "winch",
-    typeLabel: "Winch",
-    bayId: "quay",
-    pos: { x: 9.4, y: 6.55 },
-    status: "idle",
-    utilisation: 9,
-    health: 94,
-    lastService: "2026-09-30",
-    metric: { label: "Line pull", unit: "t", value: 0, min: 0, max: 30, decimals: 1, behaviour: steady(0) },
-    note: "Standing by for bollard test",
-  },
-  {
-    id: "GS-01",
-    name: "Generator set 500 kVA",
-    type: "generator",
-    typeLabel: "Generator set",
+    id: "UC-01",
+    name: "Ultrasonic cleaning tank 2,000 L",
+    type: "cleaning-tank",
+    typeLabel: "Ultrasonic cleaning tank",
     bayId: "plant",
     pos: { x: 1.0, y: 4.2 },
     status: "running",
     utilisation: 62,
     health: 91,
     lastService: "2026-08-11",
-    metric: { label: "Output", unit: "kW", value: 248, min: 230, max: 270, decimals: 0, behaviour: steady(3) },
-    secondary: { label: "Fuel", unit: "%", value: 64, min: 60, max: 66, decimals: 0, behaviour: steady(0.1) },
-    note: "Powering test bays A and B",
+    metric: { label: "Bath", unit: "°C", value: 62, min: 60, max: 64, decimals: 0, behaviour: steady(0.4) },
+    secondary: { label: "Cycle", unit: "%", value: 38, min: 0, max: 100, decimals: 0, behaviour: climb(1.2) },
+    note: "Cleaning a turbocharger nozzle ring and casings",
   },
   {
     id: "AC-02",
     name: "Air compressor 750 cfm",
     type: "compressor",
-    typeLabel: "Air compressor",
+    typeLabel: "Workshop air compressor",
     bayId: "plant",
     pos: { x: 1.9, y: 4.6 },
     status: "alarm",
@@ -388,6 +379,77 @@ export const machines: Machine[] = [
     lastService: "2026-05-17",
     metric: { label: "Discharge temp", unit: "°C", value: 112, min: 108, max: 116, decimals: 0, behaviour: steady(0.8) },
     note: "High discharge temperature, crew notified",
+  },
+  {
+    id: "HP-01",
+    name: "Hydraulic workshop press 150 t",
+    type: "press",
+    typeLabel: "Hydraulic press",
+    bayId: "fitting",
+    pos: { x: 4.2, y: 4.6 },
+    status: "running",
+    utilisation: 47,
+    health: 89,
+    lastService: "2026-07-09",
+    metric: { label: "Ram pressure", unit: "bar", value: 214, min: 205, max: 222, decimals: 0, behaviour: steady(3) },
+    note: "Pressing new bearings onto a pump shaft",
+  },
+  {
+    id: "FL-01",
+    name: "Forklift 5 t",
+    type: "forklift",
+    typeLabel: "Forklift",
+    bayId: "laydown",
+    pos: { x: 9.6, y: 5.0 },
+    status: "running",
+    utilisation: 58,
+    health: 87,
+    lastService: "2026-09-30",
+    metric: { label: "On forks", unit: "t", value: 1.4, min: 1.3, max: 1.5, decimals: 1, behaviour: steady(0.03) },
+    note: "Moving pallets of spares to the test bay",
+  },
+  {
+    id: "MC-01",
+    name: "Mobile crane 50 t",
+    type: "crane",
+    typeLabel: "Mobile crane",
+    bayId: "quay",
+    pos: { x: 5.6, y: 6.55 },
+    status: "running",
+    utilisation: 67,
+    health: 93,
+    lastService: "2026-08-28",
+    metric: { label: "Hook load", unit: "t", value: 2.6, min: 2.5, max: 2.7, decimals: 1, behaviour: steady(0.03) },
+    secondary: { label: "Radius", unit: "m", value: 14.0, min: 13.5, max: 14.5, decimals: 1, behaviour: steady(0.05) },
+    note: "Landing an overhauled hydraulic pump on Kestrel Lift 3000",
+  },
+  {
+    id: "SV-01",
+    name: "Service van 1",
+    type: "van",
+    typeLabel: "Service van",
+    bayId: "quay",
+    pos: { x: 2.4, y: 6.55 },
+    status: "running",
+    utilisation: 72,
+    health: 90,
+    lastService: "2026-10-06",
+    metric: { label: "Fuel", unit: "%", value: 58, min: 57, max: 59, decimals: 0, behaviour: steady(0.1) },
+    note: "Tools and liners out to Selat Tempest, berth 1",
+  },
+  {
+    id: "SV-02",
+    name: "Service van 2",
+    type: "van",
+    typeLabel: "Service van",
+    bayId: "quay",
+    pos: { x: 9.4, y: 6.55 },
+    status: "idle",
+    utilisation: 9,
+    health: 94,
+    lastService: "2026-09-12",
+    metric: { label: "Fuel", unit: "%", value: 34, min: 0, max: 100, decimals: 0, behaviour: steady(0) },
+    note: "Back from Tuas anchorage, restocking tools",
   },
 ];
 
@@ -402,6 +464,7 @@ export interface Vessel {
   name: string;
   type: VesselType;
   location: string;
+  /** The machinery job on board. */
   job: string;
   progress: number;
   /** Progress gained per tick while live. */
@@ -416,7 +479,7 @@ export const vessels: Vessel[] = [
     name: "Selat Tempest",
     type: "AHTS",
     location: "Berth 1",
-    job: "Lifeboat davit load test, 2.2× SWL",
+    job: "Main engine unit 3 overhaul, piston and liner renewal",
     progress: 64,
     rate: 0.06,
     map: { x: 0.5, y: 7.35, length: 3.6, beam: 1.0 },
@@ -426,7 +489,7 @@ export const vessels: Vessel[] = [
     name: "Kestrel Lift 3000",
     type: "Crane barge",
     location: "Berth 2",
-    job: "Spreader beam proof test, 1,320 t",
+    job: "Deck crane hydraulic pump and slewing gearbox",
     progress: 82,
     rate: 0.04,
     map: { x: 4.6, y: 7.3, length: 3.4, beam: 1.5 },
@@ -436,7 +499,7 @@ export const vessels: Vessel[] = [
     name: "Pulau Mariner",
     type: "PSV",
     location: "Berth 3",
-    job: "Wire-rope spooling, 2,400 m to anchor winch",
+    job: "Turbocharger A and B overhaul, rotors rebalanced",
     progress: 41,
     rate: 0.09,
     map: { x: 8.6, y: 7.35, length: 3.2, beam: 0.95 },
@@ -446,9 +509,9 @@ export const vessels: Vessel[] = [
     name: "Lion Harbour 7",
     type: "Tug",
     location: "Outer berth",
-    job: "Towing pad-eye and bollard load test",
-    progress: 18,
-    rate: 0.08,
+    job: "Port main engine overhaul, run-in on our test bench",
+    progress: 86,
+    rate: 0.04,
     map: { x: 1.4, y: 9.6, length: 1.6, beam: 0.7 },
   },
   {
@@ -456,7 +519,7 @@ export const vessels: Vessel[] = [
     name: "Meridian Endeavour",
     type: "Jack-up rig",
     location: "Tuas anchorage",
-    job: "Pedestal crane overload test, water bags",
+    job: "DG2 major overhaul and alternator alignment",
     progress: 7,
     rate: 0.03,
     map: { x: 6.6, y: 9.0, length: 2.2, beam: 2.0 },
@@ -467,7 +530,7 @@ export const vessels: Vessel[] = [
 /* Job board                                                                   */
 /* -------------------------------------------------------------------------- */
 
-export const jobStatuses = ["queued", "in progress", "testing", "awaiting certificate", "complete"] as const;
+export const jobStatuses = ["queued", "in progress", "trial run", "awaiting parts", "complete"] as const;
 export type JobStatus = (typeof jobStatuses)[number];
 
 export interface Job {
@@ -480,44 +543,46 @@ export interface Job {
 }
 
 export const jobs: Job[] = [
-  { no: "VMT-26-1043", clientType: "Shipyard", task: "Spreader beam proof test, 1,320 t", lead: "RK", eta: "Today 16:30", status: "testing" },
-  { no: "VMT-26-1044", clientType: "Ship operator", task: "Davit and lifeboat load test", lead: "SN", eta: "Today 18:00", status: "testing" },
-  { no: "VMT-26-1046", clientType: "Ship operator", task: "Wire-rope spooling, anchor winch", lead: "MH", eta: "Tomorrow 11:00", status: "in progress" },
-  { no: "VMT-26-1041", clientType: "Oil and gas company", task: "Pad-eye proof test, 12 points", lead: "AT", eta: "Today 15:00", status: "in progress" },
-  { no: "VMT-26-1039", clientType: "Government agency", task: "MOM certification, chain blocks", lead: "JL", eta: "Today 14:00", status: "awaiting certificate" },
-  { no: "VMT-26-1047", clientType: "Shipyard", task: "Pedestal crane overload test", lead: "RK", eta: "Fri 31 Oct", status: "queued" },
-  { no: "VMT-26-1048", clientType: "Oil and gas company", task: "Water-bag hire, 4 × 50 t", lead: "DP", eta: "Mon 3 Nov", status: "queued" },
-  { no: "VMT-26-1036", clientType: "Shipyard", task: "Bollard pull test, berth 4", lead: "SN", eta: "Done 09:40", status: "complete" },
+  { no: "VMT-26-1043", clientType: "Ship operator", task: "Port main engine overhaul, Lion Harbour 7", lead: "RK", eta: "Today 16:30", status: "trial run" },
+  { no: "VMT-26-1041", clientType: "Shipyard", task: "Deck crane hydraulic pump, Kestrel Lift 3000", lead: "AT", eta: "Today 15:00", status: "trial run" },
+  { no: "VMT-26-1044", clientType: "Ship operator", task: "ME unit 3 piston and liner renewal, Selat Tempest", lead: "SN", eta: "Tomorrow 18:00", status: "in progress" },
+  { no: "VMT-26-1046", clientType: "Ship manager", task: "Turbocharger A and B overhaul, Pulau Mariner", lead: "MH", eta: "Tomorrow 11:00", status: "in progress" },
+  { no: "VMT-26-1039", clientType: "Ship manager", task: "FO purifier 1 overhaul, bowl and seals", lead: "DP", eta: "Wed 5 Nov", status: "awaiting parts" },
+  { no: "VMT-26-1047", clientType: "Offshore operator", task: "DG2 major overhaul, Meridian Endeavour", lead: "RK", eta: "Fri 7 Nov", status: "queued" },
+  { no: "VMT-26-1048", clientType: "Shipyard", task: "Intermediate shaft bearing renewal", lead: "DP", eta: "Mon 10 Nov", status: "queued" },
+  { no: "VMT-26-1036", clientType: "Ship operator", task: "FW cooling pump overhaul and test", lead: "SN", eta: "Done 09:40", status: "complete" },
 ];
 
 /* -------------------------------------------------------------------------- */
-/* Load-test log                                                               */
+/* Job log                                                                     */
 /* -------------------------------------------------------------------------- */
 
-export interface LoadTest {
-  time: string;
-  cert: string;
-  item: string;
-  swl: number;
-  proof: number;
-  result: "pass" | "fail";
-  certificate: "issued" | "pending" | "withheld";
+export interface JobLogEntry {
+  /** Day the job was closed, as shown. */
+  closed: string;
+  report: string;
+  vessel: string;
+  machinery: string;
+  /** Service category, a slug from `services` in content/company.ts. */
+  service: ServiceSlug;
+  hours: number;
+  result: "completed" | "follow-up";
   remark?: string;
 }
 
-export const loadTests: LoadTest[] = [
-  { time: "13:52", cert: "LT-26-3318", item: "Shackle batch, 55 t WLL (×6)", swl: 55, proof: 110, result: "pass", certificate: "pending" },
-  { time: "13:10", cert: "LT-26-3317", item: "Wire-rope sling, 12 t", swl: 12, proof: 24, result: "pass", certificate: "issued" },
-  { time: "12:41", cert: "LT-26-3316", item: "Pad eye PE-07", swl: 25, proof: 50, result: "fail", certificate: "withheld", remark: "Weld indication on MPI after proof" },
-  { time: "12:05", cert: "LT-26-3315", item: "Pad eye PE-06", swl: 25, proof: 50, result: "pass", certificate: "issued" },
-  { time: "11:28", cert: "LT-26-3314", item: "Chain block, 5 t", swl: 5, proof: 7.5, result: "pass", certificate: "issued" },
-  { time: "10:56", cert: "LT-26-3313", item: "Chain block, 10 t", swl: 10, proof: 15, result: "pass", certificate: "issued" },
-  { time: "10:14", cert: "LT-26-3312", item: "Spreader beam, 50 t", swl: 50, proof: 61.6, result: "pass", certificate: "issued" },
-  { time: "09:40", cert: "LT-26-3311", item: "Quay bollard B4", swl: 60, proof: 75, result: "pass", certificate: "issued" },
-  { time: "09:02", cert: "LT-26-3310", item: "Cargo block, 35 t", swl: 35, proof: 59.7, result: "pass", certificate: "issued" },
-  { time: "08:31", cert: "LT-26-3309", item: "Lever block, 3.2 t", swl: 3.2, proof: 4.8, result: "fail", certificate: "withheld", remark: "Pawl slip under proof load" },
-  { time: "08:04", cert: "LT-26-3308", item: "Webbing sling, 8 t", swl: 8, proof: 16, result: "pass", certificate: "issued" },
-  { time: "07:38", cert: "LT-26-3307", item: "Lifting frame, 20 t", swl: 20, proof: 40, result: "pass", certificate: "issued" },
+export const jobLog: JobLogEntry[] = [
+  { closed: "31 Oct", report: "SR-26-0418", vessel: "Selat Tempest", machinery: "ME unit 2", service: "main-engine-overhaul", hours: 46, result: "completed" },
+  { closed: "31 Oct", report: "SR-26-0417", vessel: "Pulau Mariner", machinery: "FO purifier 2", service: "pumps-compressors-purifiers", hours: 14, result: "completed" },
+  { closed: "30 Oct", report: "SR-26-0416", vessel: "Kestrel Lift 3000", machinery: "Anchor windlass brake", service: "deck-machinery-hydraulics", hours: 9, result: "follow-up", remark: "Brake lining past its wear limit, new lining on order" },
+  { closed: "30 Oct", report: "SR-26-0415", vessel: "Lion Harbour 7", machinery: "Stbd reduction gearbox", service: "shafting-gearboxes", hours: 22, result: "completed" },
+  { closed: "29 Oct", report: "SR-26-0414", vessel: "Meridian Endeavour", machinery: "DG3 top overhaul", service: "auxiliary-engines-generators", hours: 38, result: "completed" },
+  { closed: "29 Oct", report: "SR-26-0413", vessel: "Selat Tempest", machinery: "ME turbocharger", service: "turbocharger-overhaul", hours: 18, result: "completed" },
+  { closed: "28 Oct", report: "SR-26-0412", vessel: "Jurong Pioneer", machinery: "Starting air compressor 2", service: "pumps-compressors-purifiers", hours: 11, result: "completed" },
+  { closed: "28 Oct", report: "SR-26-0411", vessel: "Sentosa Wave", machinery: "Intermediate shaft bearing", service: "shafting-gearboxes", hours: 16, result: "follow-up", remark: "Alignment to be rechecked after sea trial" },
+  { closed: "27 Oct", report: "SR-26-0410", vessel: "Bukom Star", machinery: "DG1 major overhaul", service: "auxiliary-engines-generators", hours: 30, result: "completed" },
+  { closed: "27 Oct", report: "SR-26-0409", vessel: "Raffles Carrier", machinery: "Mooring winch 2 hydraulic motor", service: "deck-machinery-hydraulics", hours: 12, result: "completed" },
+  { closed: "26 Oct", report: "SR-26-0408", vessel: "Jurong Pioneer", machinery: "ME fuel injectors (×6)", service: "main-engine-overhaul", hours: 8, result: "completed" },
+  { closed: "25 Oct", report: "SR-26-0407", vessel: "Bukom Star", machinery: "TC A rotor and bearings", service: "turbocharger-overhaul", hours: 20, result: "follow-up", remark: "Nozzle ring cracked, replacement quoted" },
 ];
 
 /* -------------------------------------------------------------------------- */
@@ -533,20 +598,20 @@ export interface CrewMember {
 export const shift = { name: "Day shift", from: "07:00", to: "19:00" } as const;
 
 export const crew: CrewMember[] = [
-  { initials: "RK", role: "Lifting supervisor", area: "Test bay A" },
-  { initials: "SN", role: "Load test engineer", area: "Berth 1" },
-  { initials: "AT", role: "Load test engineer", area: "Hydraulic bed" },
-  { initials: "MH", role: "Spooling technician", area: "Spooling shed" },
-  { initials: "JL", role: "Certification officer", area: "Office" },
-  { initials: "DP", role: "Rigging supervisor", area: "Quay" },
+  { initials: "RK", role: "Workshop supervisor", area: "Engine test bay" },
+  { initials: "SN", role: "Service engineer", area: "Selat Tempest" },
+  { initials: "DP", role: "Site supervisor", area: "Pulau Mariner" },
+  { initials: "JL", role: "Service coordinator", area: "Office" },
+  { initials: "FZ", role: "Diesel mechanic", area: "Engine test bay" },
+  { initials: "NR", role: "Diesel mechanic", area: "Selat Tempest" },
+  { initials: "WT", role: "Diesel mechanic", area: "Selat Tempest" },
+  { initials: "MH", role: "Turbo technician", area: "Turbo shop" },
+  { initials: "AT", role: "Fitter", area: "Kestrel Lift 3000" },
+  { initials: "HY", role: "Fitter", area: "Fitting bay" },
+  { initials: "BS", role: "Machinist", area: "Machine shop" },
+  { initials: "PG", role: "Machinist", area: "Machine shop" },
   { initials: "KV", role: "Crane operator", area: "Quay" },
-  { initials: "BS", role: "Signalman", area: "Quay" },
-  { initials: "FZ", role: "Rigger", area: "Test bay A" },
-  { initials: "NR", role: "Rigger", area: "Test bay B" },
-  { initials: "WT", role: "Rigger", area: "Berth 2" },
-  { initials: "HY", role: "Rigger", area: "Berth 1" },
-  { initials: "PG", role: "Mechanic", area: "Spooling shed" },
-  { initials: "LC", role: "Safety coordinator", area: "Yard" },
+  { initials: "LC", role: "Safety coordinator", area: "Workshop" },
 ];
 
 export const weather = {
@@ -565,6 +630,6 @@ export const weather = {
 export const safety = {
   daysWithoutLti: 412,
   permitsOpen: 6,
-  toolboxTalk: "07:15, lifting near the quay edge",
+  toolboxTalk: "07:15, isolating machinery before opening it up",
   nearMissesThisMonth: 1,
 } as const;

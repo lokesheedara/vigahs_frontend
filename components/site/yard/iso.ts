@@ -97,7 +97,7 @@ export const rect = (x: number, y: number, w: number, d: number): Pt[] => [
 /* -------------------------------------------------------------------------- */
 
 const SEA_Z = -0.22;
-const { hull, hullRaised, steel, foam, mist, abyssDeep } = PALETTE;
+const { hull, hullRaised, steel, foam, mist, abyssDeep, bronze, bronzeDeep } = PALETTE;
 const GROUND = mixRgb(hull, hullRaised, 0.6);
 const BUILDING = mixRgb(hullRaised, steel, 0.75);
 const PAD = mixRgb(hullRaised, steel, 0.2);
@@ -108,6 +108,10 @@ const HOUSE = mixRgb(mist, foam, 0.62);
 const BOLLARD = mixRgb(mist, abyssDeep, 0.15);
 const CRANE_CARRIER = mixRgb(mist, abyssDeep, 0.55);
 const RIG_LEG = hexToRgb(mist);
+const CRATE = mixRgb(bronzeDeep, steel, 0.35);
+const PALLET = mixRgb(bronze, abyssDeep, 0.55);
+const STAND = mixRgb(steel, abyssDeep, 0.3);
+const CASTING = mixRgb(steel, mist, 0.35);
 
 /* Prop lines: steel work in three tints, rope, and the accent colours. */
 const FRAME = rgbCss(mixRgb(steel, mist, 0.55));
@@ -155,13 +159,13 @@ export interface Line {
   color: string;
 }
 
-/** Test frame over bay A, the mobile crane boom and the barge crane. */
+/** Gantry over the engine test bench and the mobile crane boom. */
 export const propLines: Line[] = [
-  // Test frame posts and crossbeam, bay A.
+  // Gantry posts, beam and hook over the engine on test bench TB-01.
   { a: project(6.2, 1.9, 0.14), b: project(6.2, 1.9, 1.5), width: 3, color: FRAME },
   { a: project(7.6, 1.9, 0.14), b: project(7.6, 1.9, 1.5), width: 3, color: FRAME },
   { a: project(6.05, 1.9, 1.5), b: project(7.75, 1.9, 1.5), width: 4, color: FRAME_LIGHT },
-  { a: project(6.9, 1.9, 1.5), b: project(6.9, 1.9, 0.75), width: 1.5, color: ROPE },
+  { a: project(6.9, 1.9, 1.5), b: project(6.9, 1.9, 0.95), width: 1.5, color: ROPE },
   // Mobile crane boom over berth 2 and its hook line.
   { a: project(5.6, 6.55, 0.5), b: project(5.9, 8.0, 2.7), width: 3, color: BOOM },
   { a: project(5.9, 8.0, 2.7), b: project(5.9, 8.0, 0.9), width: 1, color: ROPE },
@@ -169,13 +173,37 @@ export const propLines: Line[] = [
 
 export const craneCarrier = prism(rect(5.15, 6.3, 0.9, 0.5), 0.08, 0.42, CRANE_CARRIER, 1.4);
 
-/** Water bags on bay B: [x, y, radius, fill colour]. */
-export const waterBags: { x: number; y: number; r: number }[] = [
-  { x: 7.7, y: 4.1, r: 0.32 },
-  { x: 8.4, y: 4.15, r: 0.32 },
-  { x: 7.75, y: 4.8, r: 0.32 },
-  { x: 8.45, y: 4.85, r: 0.32 },
-  { x: 9.6, y: 5.0, r: 0.3 },
+/** Engine on test bench TB-01: bedplate, block and cylinder heads. */
+export const benchEngine: Face[] = [
+  ...prism(rect(6.45, 1.65, 0.9, 0.5), 0.14, 0.3, STAND, 1.2),
+  ...prism(rect(6.55, 1.7, 0.7, 0.4), 0.3, 0.68, CASTING, 1.15),
+  ...prism(rect(6.6, 1.75, 0.6, 0.3), 0.68, 0.8, CASTING, 1.3),
+];
+
+const LAYDOWN_Z = 0.14;
+const crate = (x: number, y: number, w: number, d: number, h: number) => [
+  ...prism(rect(x - 0.04, y - 0.04, w + 0.08, d + 0.08), LAYDOWN_Z, LAYDOWN_Z + 0.06, PALLET, 1.1),
+  ...prism(rect(x, y, w, d), LAYDOWN_Z + 0.06, LAYDOWN_Z + 0.06 + h, CRATE, 1.2),
+];
+
+/**
+ * Laydown area: crates of spares on pallets, and an overhauled engine block
+ * and turbocharger casing on stands, ordered back to front.
+ */
+export const laydown: Face[][] = [
+  crate(7.45, 3.85, 0.6, 0.5, 0.42),
+  crate(8.3, 3.85, 0.6, 0.5, 0.3),
+  [...prism(rect(10.1, 3.8, 1.1, 0.6), LAYDOWN_Z, 0.3, STAND, 1.2), ...prism(rect(10.2, 3.85, 0.9, 0.5), 0.3, 0.78, CASTING, 1.15)],
+  crate(7.45, 4.6, 0.6, 0.5, 0.55),
+  crate(8.3, 4.6, 0.6, 0.5, 0.36),
+];
+
+/** Oil drums and turbocharger casings on the laydown, as upright cylinders. */
+export const drums: { x: number; y: number; r: number }[] = [
+  { x: 10.5, y: 4.85, r: 0.26 },
+  { x: 8.05, y: 5.4, r: 0.16 },
+  { x: 8.4, y: 5.45, r: 0.16 },
+  { x: 8.75, y: 5.4, r: 0.16 },
 ];
 
 /* --- Vessels --------------------------------------------------------------- */
@@ -239,7 +267,7 @@ function vesselShape(v: Vessel): VesselShape {
       color: ROPE,
     });
     if (v.type === "AHTS") {
-      // Stern roller and A-frame under test.
+      // Stern roller and A-frame.
       lines.push(
         { a: project(x + 0.2, y + 0.15, 0.24), b: project(x + 0.35, y + B / 2, 1.2), width: 2.5, color: ROLLER },
         { a: project(x + 0.2, y + B - 0.15, 0.24), b: project(x + 0.35, y + B / 2, 1.2), width: 2.5, color: ROLLER }

@@ -9,8 +9,8 @@ import { ArrowDown } from "lucide-react";
 import { company, facts } from "@/content/company";
 import { cn } from "@/lib/utils";
 
-const PropellerScene = dynamic(
-  () => import("@/components/site/three/propeller-scene").then((m) => m.PropellerScene),
+const EngineScene = dynamic(
+  () => import("@/components/site/three/engine-scene").then((m) => m.EngineScene),
   { ssr: false, loading: () => null },
 );
 
@@ -31,8 +31,8 @@ class SceneBoundary extends Component<{ children: ReactNode; onError: () => void
   }
 }
 
-/** CSS-only stand-in: bronze glow with a faint five-blade silhouette. */
-function PropellerGlow({ hidden }: { hidden: boolean }) {
+/** CSS-only stand-in: bronze glow with a faint inline-six silhouette. */
+function EngineGlow({ hidden }: { hidden: boolean }) {
   return (
     <div
       aria-hidden
@@ -43,25 +43,28 @@ function PropellerGlow({ hidden }: { hidden: boolean }) {
     >
       <div className="absolute top-[30%] left-1/2 size-[min(78vw,26rem)] -translate-x-1/2 -translate-y-1/2 md:top-1/2 md:left-[68%] md:size-[34rem]">
         <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--p-bronze)_42%,transparent),color-mix(in_oklab,var(--p-bronze-deep)_14%,transparent)_45%,transparent_70%)] blur-2xl" />
-        <div className="absolute inset-[18%] rounded-full bg-[repeating-conic-gradient(from_10deg,color-mix(in_oklab,var(--p-bronze)_35%,transparent)_0deg_34deg,transparent_34deg_72deg)] [mask-image:radial-gradient(circle,transparent_14%,black_18%,black_52%,transparent_70%)]" />
-        <div className="absolute inset-[44%] rounded-full bg-[radial-gradient(circle_at_35%_35%,color-mix(in_oklab,var(--p-bronze)_55%,var(--p-foam)),var(--p-bronze-deep)_70%)] opacity-80" />
+        {/* Six heads over a block and crankcase. */}
+        <div className="absolute inset-x-[16%] top-[34%] grid h-[9%] grid-cols-6 gap-[2%]">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="rounded-md bg-[color-mix(in_oklab,var(--p-bronze)_40%,transparent)]" />
+          ))}
+        </div>
+        <div className="absolute inset-x-[14%] top-[45%] h-[24%] rounded-xl bg-[linear-gradient(180deg,color-mix(in_oklab,var(--p-steel)_80%,var(--p-mist)),color-mix(in_oklab,var(--p-steel)_70%,transparent))] opacity-70" />
       </div>
     </div>
   );
 }
 
-const fmt = new Intl.NumberFormat("en-SG");
-
 const chips = [
-  { value: `${fmt.format(facts.maxLoadTestingCapacityTons)} t`, label: "load-test capacity" },
-  { value: "24/7", label: "rigging crews for urgent jobs" },
+  { value: `Since ${facts.foundedYear}`, label: "in engine rooms" },
+  { value: "24/7", label: "breakdown crews" },
   { value: `${company.presence.length}`, label: "countries served" },
 ];
 
 /**
- * Home hero. A 180vh section with a sticky stage: the bronze propeller hovers
- * over a sea of points, and scrolling spins it up and turns it to profile while
- * the headline gives way.
+ * Home hero. A 180vh section with a sticky stage: a marine diesel ticks over
+ * above an engine-room deck, and scrolling runs it up and opens it into an
+ * exploded view (heads lifted, crankcase doors off) while the headline gives way.
  */
 export function Hero() {
   const section = useRef<HTMLElement>(null);
@@ -104,18 +107,18 @@ export function Hero() {
   return (
     <section ref={section} aria-labelledby="hero-title" className="relative h-[180vh] bg-abyss">
       <div className="caustics sticky top-0 h-svh min-h-[600px] overflow-hidden">
-        {/* Depth: a cold wash from above, warm spill where the propeller sits. */}
+        {/* Depth: a cold wash from above, warm spill where the engine sits. */}
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_60%_at_70%_40%,color-mix(in_oklab,var(--p-hull-raised)_90%,transparent),transparent_70%),linear-gradient(to_bottom,var(--p-abyss-deep),var(--p-abyss)_55%,var(--p-abyss))]"
         />
 
-        <PropellerGlow hidden={ready && !failed} />
+        <EngineGlow hidden={ready && !failed} />
 
         <div aria-hidden className="absolute inset-0">
           {!failed && (
             <SceneBoundary onError={onError}>
-              <PropellerScene
+              <EngineScene
                 progress={scrollYProgress}
                 active={inView}
                 reducedMotion={reduce}
@@ -142,19 +145,18 @@ export function Hero() {
               id="hero-title"
               className="text-[1.8rem] leading-[1.02] tracking-tight text-foam sm:text-5xl lg:text-[4.25rem]"
             >
-              Tested to the last ton.
+              Engine rooms, kept running.
             </h1>
             <p className="mt-5 max-w-[34rem] text-base leading-relaxed text-mist sm:mt-7 sm:text-lg">
-              Rigging, load testing up to {fmt.format(facts.maxLoadTestingCapacityTons)} tons, certified
-              lifting gear and MOM certification for ships and offshore assets. All run from our yard in
-              Tuas.
+              Overhaul and repair of main and auxiliary engines, turbochargers, pumps, gearboxes and
+              deck machinery for ships and offshore vessels, on board or at our workshop in Tuas.
             </p>
             <div className="mt-7 flex flex-col gap-3 sm:mt-9 sm:flex-row sm:items-center">
               <Link
                 href="/contact"
                 className="inline-flex h-12 items-center justify-center rounded-full bg-bronze px-7 font-semibold text-on-bronze shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_18px_44px_-14px_color-mix(in_oklab,var(--p-bronze)_75%,transparent)] transition hover:bg-[color-mix(in_oklab,var(--p-bronze)_88%,white)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sea"
               >
-                Request a load test
+                Request a service
               </Link>
               <Link
                 href="/yard"
@@ -187,14 +189,14 @@ export function Hero() {
           ))}
         </motion.ul>
 
-        {/* Appears as the propeller takes the stage. */}
+        {/* Appears as the engine opens up. */}
         <motion.p
           style={{ opacity: captionOpacity, y: reduce ? 0 : captionY }}
           className="pointer-events-none absolute inset-x-0 bottom-16 z-10 mx-auto max-w-7xl px-4 font-display text-xl leading-tight text-foam/90 sm:bottom-20 sm:px-6 sm:text-3xl lg:px-8"
         >
-          Proof-loaded past its rating.
+          Inside the hull, down to the last bolt.
           <span className="mt-2 block font-body text-sm font-normal tracking-normal text-mist sm:text-base">
-            Static, dynamic and overload tests, on site or at the yard.
+            Engine-room machinery opened up, inspected and put back to work.
           </span>
         </motion.p>
 

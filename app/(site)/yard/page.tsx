@@ -4,21 +4,21 @@ import { CrewOnShift } from "@/components/site/yard/crew-panel";
 import { ConditionsStrip } from "@/components/site/yard/conditions-strip";
 import { FleetList, StatusBreakdown } from "@/components/site/yard/fleet-panel";
 import { JobBoard } from "@/components/site/yard/job-board";
-import { LoadCellReadout } from "@/components/site/yard/load-cell-panel";
+import { JobLog } from "@/components/site/yard/job-log";
 import { Panel } from "@/components/site/yard/panel";
-import { TestLog } from "@/components/site/yard/test-log";
+import { RunInReadout } from "@/components/site/yard/run-in-panel";
 import { UtilisationGauges } from "@/components/site/yard/utilisation-gauges";
 import { VesselsList } from "@/components/site/yard/vessels-panel";
 import { YardHeader } from "@/components/site/yard/yard-header";
 import { YardMap } from "@/components/site/yard/yard-map";
 import { YardProvider } from "@/components/site/yard/yard-provider";
 import { SpotlightCard } from "@/components/site/spotlight-card";
-import { featuredTest, jobs, vessels } from "@/content/yard-data";
+import { featuredRun, jobs, vessels } from "@/content/yard-data";
 
 export const metadata: Metadata = {
   title: "Live yard",
   description:
-    "A live view of the Vigahs load-testing and rigging yard at 52 Tuas Crescent, Singapore: equipment, vessels, jobs and test results. Shown with sample data.",
+    "A live view of the Vigahs marine engineering workshop at 52 Tuas Crescent, Singapore: workshop machines, an engine run-in, vessels under repair and jobs closed. Shown with sample data.",
 };
 
 export default function YardPage() {
@@ -54,12 +54,12 @@ export default function YardPage() {
 
             <SpotlightCard className="rounded-[1.75rem] p-5 sm:p-6 lg:col-span-4">
               <h2 className="mb-4 font-body text-[15px] font-semibold tracking-normal text-foam">
-                Load cell {featuredTest.machineId}
+                Engine run-in, test bench {featuredRun.machineId}
               </h2>
-              <LoadCellReadout />
+              <RunInReadout />
             </SpotlightCard>
 
-            <Panel title="Utilisation" meta="Average across each group" className="lg:col-span-4">
+            <Panel title="Utilisation" meta="Average across each service area" className="lg:col-span-4">
               <UtilisationGauges />
             </Panel>
 
@@ -68,7 +68,7 @@ export default function YardPage() {
               <FleetList />
             </Panel>
 
-            <Panel title="Vessels" meta={`${vessels.length} alongside or nearby`} className="lg:col-span-7">
+            <Panel title="Vessels under repair" meta={`${vessels.length} alongside or nearby`} className="lg:col-span-7">
               <VesselsList />
             </Panel>
 
@@ -80,21 +80,21 @@ export default function YardPage() {
               <CrewOnShift />
             </Panel>
 
-            <Panel title="Load-test log" meta="Last 12 tests" tone="deep" className="rounded-[1.75rem] lg:col-span-12">
-              <TestLog />
+            <Panel title="Job log" meta="Last 12 jobs closed" tone="deep" className="rounded-[1.75rem] lg:col-span-12">
+              <JobLog />
             </Panel>
           </div>
 
           <div className="mt-12 flex flex-col items-start justify-between gap-6 rounded-[2rem] border border-white/[0.08] bg-hull/50 p-6 backdrop-blur-md sm:flex-row sm:items-center sm:p-8">
             <div>
-              <h2 className="text-2xl font-bold tracking-tight text-foam sm:text-3xl">Need something tested?</h2>
-              <p className="mt-2 text-mist">We test up to 1,500 t in the yard or on your vessel, and issue the certificate.</p>
+              <h2 className="text-2xl font-bold tracking-tight text-foam sm:text-3xl">Machinery due for overhaul?</h2>
+              <p className="mt-2 text-mist">Our mechanics work on board or in the Tuas workshop, from a single pump to a full main engine overhaul.</p>
             </div>
             <Link
               href="/contact"
               className="inline-flex shrink-0 items-center gap-2 rounded-full bg-bronze px-5 py-3 font-semibold text-on-bronze shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_8px_24px_-8px_color-mix(in_oklab,var(--p-bronze)_60%,transparent)] transition hover:bg-[color-mix(in_oklab,var(--p-bronze)_88%,white)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foam"
             >
-              Request a load test
+              Request a service
             </Link>
           </div>
         </div>

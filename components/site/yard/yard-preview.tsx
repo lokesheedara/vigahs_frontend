@@ -3,16 +3,16 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { Reveal } from "@/components/site/reveal";
-import { featuredTest } from "@/content/yard-data";
+import { featuredRun } from "@/content/yard-data";
 import { StatusBreakdown } from "./fleet-panel";
-import { LoadCellReadout, LoadTrace } from "./load-cell-panel";
+import { RunInReadout, RunInTrace } from "./run-in-panel";
 import { LiveClock, SampleNote } from "./yard-header";
 import { YardMap } from "./yard-map";
 import { YardProvider } from "./yard-provider";
 
 /**
- * Home-page slice of the live yard: the isometric map beside the 1,500 t load
- * cell readout, with a link to the full dashboard at /yard.
+ * Home-page slice of the live yard: the isometric map beside the engine run-in
+ * on test bench TB-01, with a link to the full dashboard at /yard.
  */
 export function YardPreview() {
   return (
@@ -27,7 +27,7 @@ export function YardPreview() {
                 Our yard, live
               </h2>
               <p className="mt-4 text-mist sm:text-lg">
-                Watch the load cells, water bags and spoolers at Tuas as they work, and every test as it is logged.
+                Watch the engine test bench, machine shop and turbo shop at Tuas as they work, and the vessels whose machinery we are overhauling.
               </p>
             </div>
             <Link
@@ -46,9 +46,9 @@ export function YardPreview() {
             </div>
 
             <div className="flex flex-col gap-4 rounded-[1.75rem] border border-white/[0.08] bg-[linear-gradient(180deg,color-mix(in_oklab,var(--p-hull-raised)_72%,transparent),color-mix(in_oklab,var(--p-hull)_50%,transparent))] p-5 backdrop-blur-md sm:p-6 lg:col-span-5">
-              <p className="text-sm font-semibold text-foam">Load cell {featuredTest.machineId}</p>
-              <LoadCellReadout compact />
-              <LoadTrace className="mt-auto" />
+              <p className="text-sm font-semibold text-foam">Engine run-in, test bench {featuredRun.machineId}</p>
+              <RunInReadout compact />
+              <RunInTrace className="mt-auto" />
             </div>
           </div>
 

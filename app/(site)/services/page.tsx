@@ -6,7 +6,7 @@ import { clientTypes, company, industries, services } from "@/content/company";
 export const metadata = {
   title: "Services",
   description:
-    "Load testing up to 1,500 tons, certified lifting equipment, rigging, wire-rope spooling, a testing facility and MOM third-party certification, from Singapore.",
+    "Main and auxiliary engine overhaul, turbochargers, pumps, compressors and purifiers, shafting and gearboxes, and deck machinery repair, from Singapore.",
 };
 
 const phone = company.phones[0];
@@ -24,11 +24,11 @@ export default function ServicesPage() {
       <header className="px-4 pb-16 pt-32 sm:px-6 lg:px-10 lg:pb-24 lg:pt-40">
         <div className="mx-auto max-w-7xl">
           <h1 className="max-w-4xl text-4xl leading-[1.02] tracking-tight sm:text-5xl lg:text-7xl">
-            What we lift, test and certify
+            What we open up and put back to work
           </h1>
           <p className="mt-8 max-w-2xl text-lg leading-relaxed text-mist">
-            Six services from one Tuas yard, covering the whole life of a lifting asset: tested,
-            supplied, rigged, spooled and signed off.
+            Six services from one Tuas workshop, covering the machinery inside the hull: engines,
+            turbochargers, auxiliaries, the drive line and the deck machinery.
           </p>
         </div>
       </header>
@@ -70,8 +70,8 @@ export default function ServicesPage() {
       </section>
 
       <CtaBand
-        title="Have a lift to plan or gear to certify?"
-        body="Tell us what you are lifting and where. Quotes are free, and rigging crews and load testing are available around the clock for urgent jobs."
+        title="Have machinery due for overhaul?"
+        body="Tell us the vessel, the machinery and where she is. Quotes are free, and mechanics are available around the clock for breakdowns."
         phone={{ label: "Call the yard", href: `tel:${phone.replace(/\s/g, "")}` }}
       />
     </>

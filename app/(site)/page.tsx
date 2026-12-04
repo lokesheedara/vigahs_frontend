@@ -1,7 +1,7 @@
 import { ClientsBand } from "@/components/site/home/clients-band";
 import { ClosingCta } from "@/components/site/home/closing-cta";
 import { Hero } from "@/components/site/home/hero";
-import { LoadTestProcess } from "@/components/site/home/load-test-process";
+import { OverhaulProcess } from "@/components/site/home/overhaul-process";
 import { ServicesBento } from "@/components/site/home/services-bento";
 import { YardPreview } from "@/components/site/yard/yard-preview";
 
@@ -11,7 +11,7 @@ export default function HomePage() {
       <Hero />
       <YardPreview />
       <ServicesBento />
-      <LoadTestProcess />
+      <OverhaulProcess />
       <ClientsBand />
       <ClosingCta />
     </>

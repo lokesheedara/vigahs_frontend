@@ -8,77 +8,81 @@ import { cn } from "@/lib/utils";
  * Each entry is a list of path strings that draw in sequence.
  */
 const ART: Record<string, string[]> = {
-  // Hook and cable lowering a proof load, with a load-cell dial.
-  "load-testing-services": [
-    "M120 14 V66",
-    "M112 74 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0",
-    "M114 80 L72 160",
-    "M126 80 L168 160",
-    "M56 160 H184 V214 H56 Z",
-    "M80 188 H160",
-    "M196 36 a22 22 0 1 0 -44 0 a22 22 0 1 0 44 0",
-    "M174 36 L186 24",
+  // Cylinder liner with piston and rings, the con-rod down to the crank throw.
+  "main-engine-overhaul": [
+    "M72 12 H168 V28 H72 Z",
+    "M84 28 V124",
+    "M156 28 V124",
+    "M90 64 H150 V104 H90 Z",
+    "M90 74 H150",
+    "M120 92 L140 172",
+    "M168 184 a48 48 0 1 0 -96 0 a48 48 0 1 0 96 0",
+    "M120 184 L140 172",
+    "M146 172 a6 6 0 1 0 -12 0 a6 6 0 1 0 12 0",
   ],
-  // A bow shackle with its pin, and the link it connects to.
-  "supply-and-rental-of-certified-equipment": [
-    "M60 52 H180",
-    "M60 42 V62",
-    "M180 42 V62",
-    "M80 52 V128 A40 40 0 0 0 160 128 V52",
-    "M100 52 V128 A20 20 0 0 0 140 128 V52",
-    "M90 196 a30 16 0 1 0 60 0 a30 16 0 1 0 -60 0",
+  // Generator set: engine with its heads, coupled to an alternator.
+  "auxiliary-engines-generators": [
+    "M12 200 H228",
+    "M20 100 H120 V184 H20 Z",
+    "M28 80 H112 V100 H28 Z",
+    "M44 80 V100",
+    "M70 80 V100",
+    "M96 80 V100",
+    "M120 142 H140",
+    "M140 104 H212 V184 H140 Z",
+    "M182 120 L166 146 H186 L170 172",
   ],
-  // Spreader beam on slings under a hook, carrying a load.
-  "rigging-works": [
-    "M112 30 a8 8 0 1 0 16 0 a8 8 0 1 0 -16 0",
-    "M120 38 V120",
-    "M117 37 L48 120",
-    "M123 37 L192 120",
-    "M36 120 H204",
-    "M56 120 L76 184",
-    "M184 120 L164 184",
-    "M68 184 H172 V220 H68 Z",
+  // Turbocharger: turbine and compressor housings on one shaft, wheel blades showing.
+  "turbocharger-overhaul": [
+    "M70 80 V44 H36",
+    "M110 120 a40 40 0 1 0 -80 0 a40 40 0 1 0 80 0",
+    "M110 120 H126",
+    "M214 120 a44 44 0 1 0 -88 0 a44 44 0 1 0 88 0",
+    "M170 120 V94",
+    "M170 120 L193 133",
+    "M170 120 L147 133",
+    "M170 76 V32 H204",
   ],
-  // A rope drum between flanges, with the rope tail running off.
-  "spooling-works": [
-    "M48 44 H64 V196 H48 Z",
-    "M176 44 H192 V196 H176 Z",
-    "M64 64 H176",
-    "M64 80 H176",
-    "M64 96 H176",
-    "M64 112 H176",
-    "M64 128 H176",
-    "M64 144 H176",
-    "M176 144 C226 144 226 214 160 214 H70",
+  // Centrifugal pump casing with curved vanes, driven by a motor.
+  "pumps-compressors-purifiers": [
+    "M116 132 a52 52 0 1 0 -104 0 a52 52 0 1 0 104 0",
+    "M64 132 C80 122 86 106 82 92",
+    "M64 132 C52 122 38 120 26 126",
+    "M64 132 C70 150 62 164 50 172",
+    "M64 80 V36 H100",
+    "M116 132 H140",
+    "M140 100 H220 V164 H140 Z",
+    "M160 100 V164",
+    "M180 100 V164",
+    "M200 100 V164",
   ],
-  // A reaction frame with a hydraulic ram pressing a test piece.
-  "testing-facility": [
-    "M24 210 H216",
-    "M52 210 V70",
-    "M188 210 V70",
-    "M40 70 H200 V84 H40 Z",
-    "M104 84 H136 V132 H104 Z",
-    "M120 132 V160",
-    "M92 160 H148 V168 H92 Z",
-    "M64 184 H176 V196 H64 Z",
-    "M140 40 a20 20 0 1 0 -40 0 a20 20 0 1 0 40 0",
-    "M120 40 L132 30",
+  // Meshing gear pair over a shaft line on its bearings.
+  "shafting-gearboxes": [
+    "M146 106 a56 56 0 1 0 -112 0 a56 56 0 1 0 112 0",
+    "M102 106 a12 12 0 1 0 -24 0 a12 12 0 1 0 24 0",
+    "M202 146 a30 30 0 1 0 -60 0 a30 30 0 1 0 60 0",
+    "M180 146 a8 8 0 1 0 -16 0 a8 8 0 1 0 16 0",
+    "M20 208 H220",
+    "M60 196 V220",
+    "M180 196 V220",
   ],
-  // A certificate with text lines and a ribbon seal.
-  "third-party-mom-certification": [
-    "M52 24 H180 V210 H52 Z",
-    "M76 56 H156",
-    "M76 76 H156",
-    "M76 96 H124",
-    "M76 116 H156",
-    "M172 164 a26 26 0 1 0 -52 0 a26 26 0 1 0 52 0",
-    "M164 164 a18 18 0 1 0 -36 0 a18 18 0 1 0 36 0",
-    "M136 164 l8 8 l14 -16",
-    "M132 186 L126 226 L146 214 L166 226 L160 186",
+  // Mooring winch: drum between flanges, hydraulic motor and its hoses, rope off the drum.
+  "deck-machinery-hydraulics": [
+    "M28 210 H212",
+    "M44 70 V194",
+    "M140 70 V194",
+    "M44 104 H140",
+    "M44 122 H140",
+    "M44 140 H140",
+    "M44 158 H140",
+    "M92 104 L184 24",
+    "M150 112 H200 V152 H150 Z",
+    "M200 122 C226 122 226 70 200 62",
+    "M200 142 C236 142 236 56 194 46",
   ],
 };
 
-const FALLBACK = ART["load-testing-services"];
+const FALLBACK = ART["main-engine-overhaul"];
 
 interface ServiceArtProps {
   slug: string;

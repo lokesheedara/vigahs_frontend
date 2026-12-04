@@ -21,10 +21,10 @@ export function ClosingCta() {
         />
         <div className="relative grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-end">
           <div>
-            <h2 className="text-4xl sm:text-5xl lg:text-6xl">Got a lift that needs proving?</h2>
+            <h2 className="text-4xl sm:text-5xl lg:text-6xl">Machinery that needs opening up?</h2>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-mist">
-              Tell us the equipment and its safe working load. We will quote for free and can have a
-              crew on site around the clock for urgent jobs.
+              Tell us the vessel, the machinery and what it is doing. We will quote for free and can
+              have mechanics on board around the clock for breakdowns.
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row lg:flex-col lg:items-stretch">
@@ -32,7 +32,7 @@ export function ClosingCta() {
               href="/contact"
               className="rounded-full bg-bronze px-7 py-4 text-center font-semibold text-on-bronze shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_16px_40px_-12px_color-mix(in_oklab,var(--p-bronze)_70%,transparent)] transition hover:bg-[color-mix(in_oklab,var(--p-bronze)_88%,white)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sea"
             >
-              Request a load test
+              Request a service
             </Link>
             <a
               href={`tel:${phone.replace(/\s/g, "")}`}

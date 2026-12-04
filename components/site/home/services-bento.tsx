@@ -2,11 +2,11 @@ import Link from "next/link";
 import {
   Anchor,
   ArrowUpRight,
-  Cable,
-  ClipboardCheck,
-  Disc3,
-  FlaskConical,
-  Weight,
+  Cog,
+  Droplets,
+  Fan,
+  PlugZap,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 
@@ -16,12 +16,12 @@ import { Reveal } from "@/components/site/reveal";
 import { SpotlightCard } from "@/components/site/spotlight-card";
 
 const ICONS: Record<string, LucideIcon> = {
-  "load-testing-services": Weight,
-  "supply-and-rental-of-certified-equipment": Anchor,
-  "rigging-works": Cable,
-  "spooling-works": Disc3,
-  "testing-facility": FlaskConical,
-  "third-party-mom-certification": ClipboardCheck,
+  "main-engine-overhaul": Wrench,
+  "auxiliary-engines-generators": PlugZap,
+  "turbocharger-overhaul": Fan,
+  "pumps-compressors-purifiers": Droplets,
+  "shafting-gearboxes": Cog,
+  "deck-machinery-hydraulics": Anchor,
 };
 
 // Bento placement per service, so the flagship service gets the large tile.
@@ -34,7 +34,7 @@ const LAYOUT = [
   "md:col-span-2",
 ];
 
-/** The six services as a bento, led by load testing at full scale. */
+/** The six services as a bento, led by main engine overhaul with the years behind it. */
 export function ServicesBento() {
   const [lead, ...rest] = services;
   const LeadIcon = ICONS[lead.slug];
@@ -42,10 +42,10 @@ export function ServicesBento() {
   return (
     <section className="relative mx-auto max-w-7xl px-6 py-28 sm:py-36">
       <Reveal className="mb-14 grid gap-6 md:grid-cols-[1.3fr_1fr] md:items-end">
-        <h2 className="text-4xl sm:text-5xl lg:text-6xl">Six ways we keep a lift honest</h2>
+        <h2 className="text-4xl sm:text-5xl lg:text-6xl">Six ways we keep a ship running</h2>
         <p className="max-w-md text-lg leading-relaxed text-mist">
-          From proving a lifeboat davit to spooling a kilometre of wire rope, every job leaves the
-          yard tested, documented and certified.
+          From a six-cylinder main engine to a fuel purifier, every job is opened up, measured to
+          the maker&apos;s limits, rebuilt and handed back with a report.
         </p>
       </Reveal>
 
@@ -63,19 +63,19 @@ export function ServicesBento() {
                 aria-hidden
                 className="bg-gradient-to-b from-bronze to-bronze-deep/40 bg-clip-text font-display text-[clamp(3.25rem,6.4vw,6.75rem)] leading-[0.9] font-bold tracking-tight text-transparent"
               >
-                {facts.maxLoadTestingCapacityTons.toLocaleString("en-SG")}
-                <span className="ml-2 text-[0.4em]">t</span>
+                <span className="mr-2 text-[0.3em]">since</span>
+                {facts.foundedYear}
               </p>
               <h3 className="mt-6 text-2xl sm:text-3xl">{lead.title}</h3>
               <p className="mt-3 max-w-lg leading-relaxed text-mist">
-                {lead.summary} Load-test capacity up to {facts.maxLoadTestingCapacityTons.toLocaleString("en-SG")} tons.
+                {lead.summary}
               </p>
             </div>
           </SpotlightCard>
         </Link>
 
         {rest.map((service, i) => {
-          const Icon = ICONS[service.slug] ?? Weight;
+          const Icon = ICONS[service.slug] ?? Wrench;
           return (
             <Link
               key={service.slug}

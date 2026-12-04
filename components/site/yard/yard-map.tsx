@@ -8,16 +8,18 @@ import {
   VIEW,
   bayHeight,
   bayShapes,
+  benchEngine,
   bollards,
   craneCarrier,
+  drums,
   ground,
   groundEllipse,
+  laydown,
   project,
   propLines,
   sea,
   toPercent,
   vesselShapes,
-  waterBags,
   type Face,
   type Line,
 } from "./iso";
@@ -30,10 +32,10 @@ const SEA_Z = -0.22;
 
 const GRID_LINE = mix(PALETTE_VAR.mist, 6);
 const GROUND_EDGE = mix(PALETTE_VAR.sea, 25);
-/* Sea surface fades from a sea-tinted deep to the darkest panel colour; water bags are lit from the top. */
+/* Sea surface fades from a sea-tinted deep to the darkest panel colour; drums are lit from the top. */
 const SEA_SHALLOW = mix(PALETTE_VAR.sea, 20, PALETTE_VAR.abyss);
-const BAG_HIGHLIGHT = mix(PALETTE_VAR.sea, 62, PALETTE_VAR.foam);
-const BAG_BODY = mix(PALETTE_VAR.sea, 60, PALETTE_VAR.abyss);
+const DRUM_HIGHLIGHT = mix(PALETTE_VAR.steel, 45, PALETTE_VAR.foam);
+const DRUM_BODY = mix(PALETTE_VAR.steel, 70, PALETTE_VAR.abyss);
 
 const mapStyles = `
 @keyframes yard-ring { from { transform: scale(0.35); opacity: .95 } to { transform: scale(1.7); opacity: 0 } }
@@ -77,9 +79,9 @@ function Scene({ selectedBay, compact }: { selectedBay: string | null; compact: 
           <stop offset="0" style={{ stopColor: SEA_SHALLOW }} />
           <stop offset="1" style={{ stopColor: PALETTE_VAR.abyssDeep }} />
         </linearGradient>
-        <radialGradient id="yard-bag" cx="0.4" cy="0.35" r="0.7">
-          <stop offset="0" style={{ stopColor: BAG_HIGHLIGHT }} />
-          <stop offset="1" style={{ stopColor: BAG_BODY }} />
+        <radialGradient id="yard-drum" cx="0.4" cy="0.35" r="0.7">
+          <stop offset="0" style={{ stopColor: DRUM_HIGHLIGHT }} />
+          <stop offset="1" style={{ stopColor: DRUM_BODY }} />
         </radialGradient>
       </defs>
 
@@ -129,13 +131,20 @@ function Scene({ selectedBay, compact }: { selectedBay: string | null; compact: 
         <Faces key={i} faces={b} />
       ))}
 
-      {waterBags.map((b, i) => {
+      <Faces faces={benchEngine} />
+      {laydown.map((f, i) => (
+        <Faces key={i} faces={f} />
+      ))}
+      {drums.map((b, i) => {
         const [cx, cy] = project(b.x, b.y, 0.14);
+        const [, top] = project(b.x, b.y, 0.14 + b.r * 2.4);
         const e = groundEllipse(b.r);
         return (
           <g key={i}>
-            <ellipse cx={cx} cy={cy} rx={e.rx} ry={e.ry} fill="rgb(0 0 0 / 0.35)" />
-            <ellipse cx={cx} cy={cy - 7} rx={e.rx * 0.92} ry={e.ry * 1.25} fill="url(#yard-bag)" fillOpacity={0.85} />
+            <ellipse cx={cx} cy={cy} rx={e.rx * 1.15} ry={e.ry * 1.15} fill="rgb(0 0 0 / 0.35)" />
+            <rect x={cx - e.rx} y={top} width={e.rx * 2} height={cy - top} style={{ fill: DRUM_BODY }} />
+            <ellipse cx={cx} cy={cy} rx={e.rx} ry={e.ry} style={{ fill: DRUM_BODY }} />
+            <ellipse cx={cx} cy={top} rx={e.rx} ry={e.ry} fill="url(#yard-drum)" />
           </g>
         );
       })}

@@ -8,12 +8,6 @@ import { company, projects, services } from "@/content/company";
 
 type Params = { slug: string };
 
-/** Which project category belongs to which service, where the content has one. */
-const PROJECT_CATEGORY: Record<string, string> = {
-  "load-testing-services": "load-test",
-  "spooling-works": "spooling-works",
-};
-
 export function generateStaticParams() {
   return services.map((s) => ({ slug: s.slug }));
 }
@@ -30,8 +24,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<Pa
   const service = services.find((s) => s.slug === slug);
   if (!service) notFound();
 
-  const category = PROJECT_CATEGORY[service.slug];
-  const related = category ? projects.filter((p) => p.category === category) : [];
+  const related = projects.filter((p) => p.category === service.slug);
   const others = services.filter((s) => s.slug !== service.slug);
   const phone = company.phones[0];
 
@@ -93,26 +86,11 @@ export default async function ServiceDetailPage({ params }: { params: Promise<Pa
       {related.length > 0 && (
         <section className="px-4 pb-20 sm:px-6 lg:px-10">
           <div className="mx-auto max-w-7xl">
-            <h2 className="text-2xl leading-tight tracking-tight sm:text-3xl">Recent work</h2>
+            <h2 className="text-2xl leading-tight tracking-tight sm:text-3xl">Typical jobs</h2>
             <ul className="mt-10 divide-y divide-white/[0.08] border-y border-white/[0.08]">
               {related.map((p) => (
                 <li key={p.title}>
-                  {"url" in p ? (
-                    <a
-                      href={p.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group flex items-center justify-between gap-6 py-5 text-lg text-foam transition-colors hover:text-sea focus-visible:text-sea"
-                    >
-                      <span>{p.title}</span>
-                      <span className="flex items-center gap-2 text-sm text-mist group-hover:text-sea">
-                        <span className="hidden sm:inline">View on vigahs.com.sg</span>
-                        <ArrowUpRight className="size-4" aria-hidden="true" />
-                      </span>
-                    </a>
-                  ) : (
-                    <div className="py-5 text-lg text-foam/85">{p.title}</div>
-                  )}
+                  <div className="py-5 text-lg text-foam/85">{p.title}</div>
                 </li>
               ))}
             </ul>
@@ -146,7 +124,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<Pa
 
       <CtaBand
         title="Ready to book this service?"
-        body="Send us the equipment, the vessel or the lift. We reply with a free quote."
+        body="Send us the vessel, the machinery and the fault. We reply with a free quote."
         href={`/contact?service=${service.slug}`}
         phone={{ label: "Call the yard", href: `tel:${phone.replace(/\s/g, "")}` }}
       />

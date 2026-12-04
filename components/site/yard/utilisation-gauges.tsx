@@ -48,13 +48,13 @@ export function RadialGauge({ value, label, detail }: { value: number; label: st
 }
 
 const groups: { label: string; types: MachineType[] }[] = [
-  { label: "Load testing", types: ["load-cell", "hydraulic-bed", "water-bag"] },
-  { label: "Spooling", types: ["spooler"] },
-  { label: "Lifting", types: ["crane", "winch"] },
-  { label: "Plant", types: ["generator", "compressor"] },
+  { label: "Engines", types: ["test-bench", "injector-stand", "valve-grinder"] },
+  { label: "Turbo and auxiliaries", types: ["balancing-machine", "pump-rig", "cleaning-tank"] },
+  { label: "Machining", types: ["lathe", "boring-machine", "press"] },
+  { label: "Handling and plant", types: ["crane", "forklift", "van", "compressor"] },
 ];
 
-/** Average utilisation per equipment group, as four radial gauges. */
+/** Average utilisation per service area, as four radial gauges. */
 export function UtilisationGauges() {
   const { machines } = useYard();
   return (

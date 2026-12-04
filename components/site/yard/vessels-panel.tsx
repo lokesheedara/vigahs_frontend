@@ -4,7 +4,7 @@ import { Anchor, Ship } from "lucide-react";
 import { AnimatedNumber } from "./animated-number";
 import { useYard } from "./yard-provider";
 
-/** Vessels alongside or nearby, with the job and its live progress. */
+/** Vessels with machinery under repair, with the job and its live progress. */
 export function VesselsList() {
   const { vessels } = useYard();
   return (
@@ -26,7 +26,7 @@ export function VesselsList() {
               <div
                 className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.06]"
                 role="progressbar"
-                aria-label={`${v.name} job progress`}
+                aria-label={`${v.name} repair progress`}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(v.progress)}

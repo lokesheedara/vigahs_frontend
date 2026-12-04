@@ -47,7 +47,7 @@ export function StockPanel({
         <PanelEmpty
           icon={Boxes}
           title="No stock recorded"
-          description="Add slings, shackles, load cells and consumables to keep an eye on them here."
+          description="Add filters, gaskets, bearings and consumables to keep an eye on them here."
           action={
             <Link href="/inventories" className="text-sm font-medium text-sea underline-offset-4 hover:underline">
               Go to inventory

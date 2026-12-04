@@ -88,7 +88,7 @@ export function YardHeader() {
         <LiveClock />
         <h1 className="mt-6 text-4xl font-bold leading-none tracking-tight text-foam sm:text-6xl">The yard, right now</h1>
         <p className="mt-5 text-base text-mist sm:text-lg">
-          Load cells, water bags, spoolers and cranes at {company.address.line1}, with the vessels we are working on and every test as it is logged.
+          The engine test bench, machine shop and turbo shop at {company.address.line1}, with the vessels whose machinery we are overhauling and every job as it closes.
         </p>
         <SampleNote className="mt-4" />
       </div>

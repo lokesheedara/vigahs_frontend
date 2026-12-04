@@ -11,10 +11,13 @@ import {
   type ReactNode,
 } from "react";
 import {
+  RPM_JITTER,
   START_TICK,
+  featuredRun,
   initialTrace,
   machines as initialMachines,
-  proofTarget,
+  runReadings,
+  runTarget,
   seeded,
   vessels as initialVessels,
   type Machine,
@@ -35,11 +38,14 @@ interface LiveState {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-function nextMetric(m: Metric, rand: () => number, load: number): Metric {
+function nextMetric(m: Metric, rand: () => number, rpm: number): Metric {
   const b = m.behaviour;
   let value = m.value;
-  if (b.kind === "proof-cycle") value = load;
-  else if (b.kind === "steady") {
+  if (b.kind === "run-in") {
+    // Speed follows the trace; other engine readings ease towards their steady state.
+    const target = runReadings(rpm)[b.channel];
+    value = b.channel === "speed" ? rpm : clamp(value + (target - value) * 0.3 + (rand() - 0.5) * (m.max - m.min) * 0.006, m.min, m.max);
+  } else if (b.kind === "steady") {
     if (b.jitter === 0) return m;
     const mid = (m.min + m.max) / 2;
     value = clamp(value + (mid - value) * 0.12 + (rand() - 0.5) * 2 * b.jitter, m.min, m.max);
@@ -54,17 +60,17 @@ function nextMetric(m: Metric, rand: () => number, load: number): Metric {
 function step(s: LiveState, seed: number): LiveState {
   const rand = seeded(seed);
   const tick = s.tick + 1;
-  const { target } = proofTarget(tick);
+  const { target } = runTarget(tick);
   const prev = s.trace[s.trace.length - 1];
-  const noise = (rand() - 0.5) * (target > 5 ? 2.4 : 0.3);
-  const load = Math.max(0, prev + (target - prev) * 0.7 + noise);
+  const noise = target > 50 ? (rand() - 0.5) * RPM_JITTER : 0;
+  const rpm = Math.max(0, prev + (target - prev) * 0.7 + noise);
 
   const machines = s.machines.map((m) => {
     if (m.status === "idle" || m.status === "maintenance") return m;
     return {
       ...m,
-      metric: nextMetric(m.metric, rand, load),
-      secondary: m.secondary ? nextMetric(m.secondary, rand, load) : undefined,
+      metric: nextMetric(m.metric, rand, rpm),
+      secondary: m.secondary ? nextMetric(m.secondary, rand, rpm) : undefined,
       utilisation: clamp(m.utilisation + (rand() - 0.5) * 1.4, 5, 99),
       health: clamp(m.health + (rand() - 0.52) * 0.08, 40, 100),
     };
@@ -72,7 +78,7 @@ function step(s: LiveState, seed: number): LiveState {
 
   const vessels = s.vessels.map((v) => ({ ...v, progress: Math.min(100, v.progress + v.rate * (0.5 + rand())) }));
 
-  return { tick, machines, trace: [...s.trace.slice(1), load], vessels };
+  return { tick, machines, trace: [...s.trace.slice(1), rpm], vessels };
 }
 
 interface YardContextValue extends LiveState {
@@ -83,7 +89,7 @@ interface YardContextValue extends LiveState {
   isVisible: (m: Machine) => boolean;
   selectedId: string | null;
   select: (id: string | null) => void;
-  /** Current stage of the featured proof test. */
+  /** Current stage of the featured engine run-in. */
   stageLabel: string;
 }
 
@@ -100,7 +106,7 @@ export function useYard() {
  * deterministic, so the server render matches; ticking starts after mount and
  * pauses while the tab is hidden.
  */
-export function YardProvider({ children, defaultSelected = "LC-1500" }: { children: ReactNode; defaultSelected?: string | null }) {
+export function YardProvider({ children, defaultSelected = featuredRun.machineId }: { children: ReactNode; defaultSelected?: string | null }) {
   const [state, setState] = useState<LiveState>(() => ({
     tick: START_TICK,
     machines: initialMachines,
@@ -147,7 +153,7 @@ export function YardProvider({ children, defaultSelected = "LC-1500" }: { childr
       isVisible: (m) => filter.length === 0 || filter.includes(m.status),
       selectedId,
       select: setSelectedId,
-      stageLabel: proofTarget(state.tick).label,
+      stageLabel: runTarget(state.tick).label,
     }),
     [state, filter, toggleStatus, clearFilter, selectedId]
   );
