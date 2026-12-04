@@ -1,21 +1,45 @@
 'use client';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Toaster } from 'sonner';
 
 import { setupInterceptors } from '@/src/lib/api/interceptors';
-import { ThemeProvider, useTheme } from '@/src/components/theme-provider';
+import { ThemeProvider } from '@/src/components/theme-provider';
+import { CONSOLE_THEME_CLASS } from '@/components/dashboard/use-console-theme';
 
-/** Toaster that tracks the active theme so toasts match the app surface. */
+/** Re-render when <html>'s classes change (the console theme toggles there). */
+function subscribeToRootClass(onChange: () => void): () => void {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  return () => observer.disconnect();
+}
+
+/** Whether the light staff console theme is on (see useConsoleTheme). */
+function useIsConsoleTheme(): boolean {
+  return useSyncExternalStore(
+    subscribeToRootClass,
+    () => document.documentElement.classList.contains(CONSOLE_THEME_CLASS),
+    () => false
+  );
+}
+
+/**
+ * Toasts follow the surface they appear over: light, rounded cards with a
+ * soft shadow in the staff console; the dark "Night dock" theme elsewhere
+ * (public site, login).
+ */
 function ThemedToaster() {
-  const { resolvedTheme } = useTheme();
+  const isConsole = useIsConsoleTheme();
   return (
     <Toaster
       position="top-center"
       richColors
-      theme={resolvedTheme}
-      toastOptions={{ duration: 5000 }}
+      theme={isConsole ? 'light' : 'dark'}
+      toastOptions={{
+        duration: 5000,
+        className: isConsole ? 'rounded-lg! shadow-float! font-sans' : undefined,
+      }}
     />
   );
 }

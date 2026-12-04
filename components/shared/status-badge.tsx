@@ -23,8 +23,11 @@ export function LeaveTypeBadge({ type }: { type: LeaveType }) {
   )
 }
 
+const ATTENDANCE_VARIANT: Partial<Record<AttendanceStatus, "success" | "destructive">> = {
+  PRESENT: "success",
+  ABSENT: "destructive",
+}
+
 export function AttendanceBadge({ status }: { status: AttendanceStatus }) {
-  const variant =
-    status === "PRESENT" ? "success" : status === "ABSENT" ? "destructive" : "warning"
-  return <Badge variant={variant}>{ATTENDANCE_STATUS_LABELS[status]}</Badge>
+  return <Badge variant={ATTENDANCE_VARIANT[status] ?? "warning"}>{ATTENDANCE_STATUS_LABELS[status]}</Badge>
 }

@@ -3,12 +3,31 @@ import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { axiosInstance } from './client';
 import { useAuthStore } from '@/src/stores/auth-store';
 import { handle401Response, isRefreshFailure } from '@/src/lib/auth/token-manager';
+import { API_ENDPOINTS } from './endpoints';
 
 /**
  * Extended Axios request config to track retry attempts
  */
 interface ExtendedAxiosRequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean;
+}
+
+/**
+ * Auth calls whose 401 means "wrong credentials" or "session over", never
+ * "access token expired". Refreshing and retrying them would replace the real
+ * error (e.g. "Invalid email or password") with a refresh-token error.
+ */
+const NO_REFRESH_ENDPOINTS = [
+  API_ENDPOINTS.AUTH.LOGIN,
+  API_ENDPOINTS.AUTH.REFRESH,
+  API_ENDPOINTS.AUTH.LOGOUT,
+];
+
+/** Whether a request URL (relative or absolute) is one of the auth calls above. */
+export function isNoRefreshRequest(url: string | undefined): boolean {
+  if (!url) return false;
+  const path = url.split('?')[0].replace(/\/+$/, '');
+  return NO_REFRESH_ENDPOINTS.some((endpoint) => path === endpoint || path.endsWith(endpoint));
 }
 
 /**
@@ -84,6 +103,12 @@ export function setupResponseInterceptor(): void {
       }
 
       // Check if this is a 401 response that we should attempt to refresh
+      // A 401 from login/refresh/logout is the answer itself: pass it through
+      // so the caller can show it (e.g. "Invalid email or password").
+      if (error.response?.status === 401 && isNoRefreshRequest(originalRequest.url)) {
+        return Promise.reject(error);
+      }
+
       if (error.response?.status === 401 && !originalRequest._retry) {
         // Mark this request as a retry attempt to prevent infinite loops
         originalRequest._retry = true;
@@ -98,14 +123,16 @@ export function setupResponseInterceptor(): void {
           // Retry the original request with the new token
           return axiosInstance(originalRequest);
         } catch (refreshError) {
-          // Check if this is a refresh failure that should trigger logout
+          // Refresh failed (rejected, timed out, unreachable) or there was no
+          // refresh token to use: the session is over, so sign out.
           // Validates: Requirement 6.4
-          if (isRefreshFailure(refreshError)) {
+          if (isRefreshFailure(refreshError) || !useAuthStore.getState().refreshToken) {
             handleAuthFailure();
           }
 
-          // Propagate the refresh error
-          return Promise.reject(refreshError);
+          // Propagate the original 401 rather than the internal refresh error,
+          // so callers show a meaningful message.
+          return Promise.reject(error);
         }
       }
 

@@ -19,6 +19,8 @@ export function useDeleteInvoice(options: UseDeleteInvoiceOptions = {}) {
     mutationFn: (id: string) => deleteInvoice(id),
     onSuccess: (_data, id) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.invoices.all });
+      // The register shows which upload backs each line, so refresh it too.
+      queryClient.invalidateQueries({ queryKey: queryKeys.invoiceEntries.all });
       options.onSuccess?.(id);
     },
     onError: (error, id) => {

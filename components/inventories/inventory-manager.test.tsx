@@ -66,32 +66,38 @@ describe('InventoryManager', () => {
     signOut()
   })
 
-  it('renders a page of items with resolved type names, quantities and formatted EMIs', async () => {
+  it('renders a page of items as cards, and as a table in list view', async () => {
     signInAs('ROOT_ADMIN')
     renderWithQuery(<InventoryManager />)
 
     expect(await screen.findByText('TOOL-014')).toBeInTheDocument()
-    expect(screen.getByText('UNI-002')).toBeInTheDocument()
-    expect(screen.getByText('Impact drill')).toBeInTheDocument()
+    const list = within(screen.getByRole('region', { name: 'Inventory list' }))
+    expect(list.getByText('UNI-002')).toBeInTheDocument()
+    expect(list.getByRole('heading', { name: 'Impact drill' })).toBeInTheDocument()
+
+    // The list view is the same data as a table.
+    fireEvent.click(screen.getByRole('button', { name: 'List view' }))
+    const table = within(list.getByRole('table'))
+    expect(table.getByText('Impact drill')).toBeInTheDocument()
 
     // inventory_type_id resolved to a name via the types list.
-    expect(screen.getByText('tools')).toBeInTheDocument()
-    expect(screen.getByText('uniforms')).toBeInTheDocument()
+    expect(table.getByText('tools')).toBeInTheDocument()
+    expect(table.getByText('uniforms')).toBeInTheDocument()
 
-    expect(screen.getByText('Bosch GSB 600')).toBeInTheDocument()
+    expect(table.getByText('Bosch GSB 600')).toBeInTheDocument()
     // quantity + unit, and a bare count when the item has no unit.
-    expect(screen.getByText('6 pcs')).toBeInTheDocument()
-    const sparseRow = screen.getByRole('row', { name: /UNI-002/ })
+    expect(table.getByText('6 pcs')).toBeInTheDocument()
+    const sparseRow = table.getByRole('row', { name: /UNI-002/ })
     expect(within(sparseRow).getByText('1')).toBeInTheDocument()
     // emi_per_month is a decimal string, formatted as INR for display.
-    expect(screen.getByText('₹4,500.50')).toBeInTheDocument()
+    expect(table.getByText('₹4,500.50')).toBeInTheDocument()
 
     // The sparse item's unset fields render as dashes, not "null".
-    expect(screen.getAllByText('—').length).toBeGreaterThan(0)
+    expect(table.getAllByText('—').length).toBeGreaterThan(0)
 
-    // is_active from the server.
-    expect(screen.getByText('Active')).toBeInTheDocument()
-    expect(screen.getByText('Inactive')).toBeInTheDocument()
+    // is_active (and stock level) from the server.
+    expect(table.getByText('Active')).toBeInTheDocument()
+    expect(table.getByText('Inactive')).toBeInTheDocument()
   })
 
   it('drives pagination from the page/page_size params and the returned envelope', async () => {
@@ -150,7 +156,7 @@ describe('InventoryManager', () => {
     await screen.findByText('TOOL-014')
     expect(listRequests[0].has('active_only')).toBe(false)
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Active only' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Active' }))
 
     await waitFor(() => {
       expect(listRequests[listRequests.length - 1].get('active_only')).toBe('true')

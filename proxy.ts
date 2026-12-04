@@ -35,6 +35,15 @@ export const AUTH_COOKIE_NAME = 'vigahs-auth-token';
  * - 7.8: Allow access to public routes without authentication
  */
 const PUBLIC_ROUTE_PATTERNS = [
+  // Public marketing site
+  '/',
+  '/services',
+  '/services/(.*)',
+  '/yard',
+  '/about',
+  '/contact',
+  '/palettes',
+  // Auth
   '/login',
   '/auth',
   '/auth/(.*)',
@@ -71,7 +80,7 @@ function matchesPatterns(path: string, patterns: string[]): boolean {
     // Support (.*) for wildcard matching
     const regexPattern = pattern
       .replace(/[.+?^${}()|[\]\\]/g, '\\$&') // Escape special chars except ()
-      .replace(/\\\(\\.\\\*\\\)/g, '(.*)'); // Convert (.*) back to regex wildcard
+      .replace(/\\\(\\\.\*\\\)/g, '(.*)'); // Convert escaped (.*) back to a regex wildcard
     const regex = new RegExp(`^${regexPattern}$`);
     return regex.test(path);
   });

@@ -5,20 +5,23 @@ import { PlusIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardFooter } from "@/components/ui/card"
 import { ErrorState } from "@/components/shared/data-states"
+import { ScopeLockChip } from "@/components/shared/scope-lock-chip"
+import { ListPagination } from "@/components/module-kit/list-pagination"
+import { ListCount, ListPanel, ListToolbar } from "@/components/module-kit/list-panel"
 import { DeletePettyCashDialog } from "@/components/petty-cash/delete-petty-cash-dialog"
 import { PettyCashBalanceCards } from "@/components/petty-cash/petty-cash-balance-cards"
 import {
   emptyPettyCashFilters,
+  MovementFilter,
   PettyCashFilters,
   type PettyCashFiltersValue,
 } from "@/components/petty-cash/petty-cash-filters"
 import { PettyCashFormDialog } from "@/components/petty-cash/petty-cash-form-dialog"
-import { PettyCashPagination } from "@/components/petty-cash/petty-cash-pagination"
 import { PettyCashTable } from "@/components/petty-cash/petty-cash-table"
 import { useBranches } from "@/src/hooks/use-branches"
-import { useCurrentUser } from "@/src/hooks/use-current-user"
+import { useBranchControls, resolveListBranchId } from "@/src/hooks/use-branch-controls"
+import { useCreateIntent } from "@/src/hooks/use-create-intent"
 import { useDebouncedValue } from "@/src/hooks/use-debounced-value"
 import {
   useDeletePettyCashEntry,
@@ -26,7 +29,6 @@ import {
   usePettyCashEntries,
 } from "@/src/hooks/use-petty-cash"
 import { getApiErrorMessage } from "@/src/lib/api/errors"
-import { isRootAdmin } from "@/src/lib/auth/roles"
 import { normalizeCategory } from "@/src/lib/petty-cash/format"
 import type {
   PettyCashBalanceParams,
@@ -37,14 +39,16 @@ import type {
 const DEFAULT_PAGE_SIZE = 20
 
 /**
- * The petty cash ledger: balance summary, filters, paginated table, and the
+ * The petty cash page body: the balance hero and in/out cards, then the
+ * ledger with its filters and pager, and the
  * record / correct / delete dialogs. ROOT_ADMIN can filter and post across every
  * branch; a branch ADMIN is scoped server-side to their own and never sees a
  * branch control.
  */
 export function PettyCashManager() {
-  const { data: user } = useCurrentUser()
-  const isRoot = isRootAdmin(user)
+  const controls = useBranchControls()
+  const { scope, lockedBranchId, showBranchControls } = controls
+  const isRoot = scope.isRoot
 
   // Only ROOT_ADMIN needs branches (for the filter, the record selector, and to
   // name the rows in the per-branch balance breakdown).
@@ -59,13 +63,20 @@ export function PettyCashManager() {
   const [editTarget, setEditTarget] = React.useState<PettyCashEntry | null>(null)
   const [deleteTarget, setDeleteTarget] = React.useState<PettyCashEntry | null>(null)
 
+  // Create requests from the command palette or the sidebar's quick create.
+  useCreateIntent("petty-cash", () => setRecordOpen(true))
+
+  // While locked to a branch, a branch filter chosen earlier no longer applies.
+  const visibleFilters = showBranchControls ? filters : { ...filters, branchId: undefined }
+  const lockedBranchName = branches.find((branch) => branch.id === lockedBranchId)?.name
+
   // Category is free text, so the query waits until typing settles; the input
   // itself stays on the immediate value.
   const debouncedCategory = useDebouncedValue(normalizeCategory(filters.category))
 
-  // The server ignores branch_id for branch admins, but we only ever set it for
-  // root anyway.
-  const branchId = isRoot ? filters.branchId : undefined
+  // Pinned to the viewed branch while a root admin views as one; otherwise the
+  // root-only filter applies. Branch admins are scoped by the server.
+  const branchId = resolveListBranchId(controls, filters.branchId)
 
   const listParams: PettyCashEntryListParams = {
     entry_type: filters.entryType,
@@ -117,10 +128,6 @@ export function PettyCashManager() {
   }, [branches])
 
   const total = data?.total ?? 0
-  const pages = data?.pages ?? 0
-  const currentPage = data?.page ?? page
-  const currentPageSize = data?.page_size ?? pageSize
-  const entries = data?.items ?? []
 
   // Initial load (no cached page yet).
   const isInitialLoading = entriesQuery.isLoading
@@ -137,57 +144,62 @@ export function PettyCashManager() {
         branchName={branchName}
       />
 
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <PettyCashFilters
-            value={filters}
-            onChange={handleFiltersChange}
-            showBranchFilter={isRoot}
-            branches={branches}
-            branchesLoading={branchesLoading}
-          />
-          <Button onClick={() => setRecordOpen(true)}>
-            <PlusIcon />
-            Record movement
-          </Button>
-        </div>
-
-        <Card>
-          <CardContent className="px-0">
-            {isError ? (
-              <ErrorState
-                error={entriesQuery.error}
-                onRetry={() => entriesQuery.refetch()}
-                className="border-0 bg-transparent"
-              />
-            ) : (
-              <PettyCashTable
-                entries={entries}
-                isLoading={isInitialLoading}
-                showBranch={isRoot}
-                branchName={branchName}
-                onEdit={(entry) => setEditTarget(entry)}
-                onDelete={(entry) => setDeleteTarget(entry)}
-              />
-            )}
-          </CardContent>
-          {!isError && total > 0 && (
-            <CardFooter>
-              <div className="w-full">
-                <PettyCashPagination
-                  page={currentPage}
-                  pages={pages}
-                  total={total}
-                  pageSize={currentPageSize}
-                  onPageChange={setPage}
-                  onPageSizeChange={handlePageSizeChange}
-                  disabled={isInitialLoading}
-                />
-              </div>
-            </CardFooter>
-          )}
-        </Card>
-      </div>
+      <ListPanel
+        label="Petty cash ledger"
+        toolbar={
+          <div className="flex flex-col gap-3">
+            <ListToolbar
+              actions={
+                <Button onClick={() => setRecordOpen(true)}>
+                  <PlusIcon />
+                  Record movement
+                </Button>
+              }
+            >
+              <MovementFilter value={visibleFilters} onChange={handleFiltersChange} />
+              {lockedBranchId && <ScopeLockChip branchName={lockedBranchName} />}
+            </ListToolbar>
+            <PettyCashFilters
+              value={visibleFilters}
+              onChange={handleFiltersChange}
+              showBranchFilter={showBranchControls}
+              branches={branches}
+              branchesLoading={branchesLoading}
+            />
+          </div>
+        }
+        footer={
+          !isError &&
+          total > 0 && (
+            <ListPagination
+              page={data?.page ?? page}
+              pages={data?.pages ?? 0}
+              total={total}
+              pageSize={data?.page_size ?? pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={handlePageSizeChange}
+              emptyLabel="No petty cash entries"
+              disabled={isInitialLoading}
+            />
+          )
+        }
+      >
+        {isError ? (
+          <ErrorState error={entriesQuery.error} onRetry={() => entriesQuery.refetch()} />
+        ) : (
+          <div className="flex flex-col gap-4">
+            <ListCount value={isInitialLoading ? null : total} singular="entry" plural="entries" />
+            <PettyCashTable
+              entries={data?.items ?? []}
+              isLoading={isInitialLoading}
+              showBranch={showBranchControls}
+              branchName={branchName}
+              onEdit={setEditTarget}
+              onDelete={setDeleteTarget}
+            />
+          </div>
+        )}
+      </ListPanel>
 
       <PettyCashFormDialog
         open={recordOpen}
@@ -195,6 +207,7 @@ export function PettyCashManager() {
         showBranchSelector={isRoot}
         branches={branches}
         branchesLoading={branchesLoading}
+        lockedBranchId={lockedBranchId}
       />
 
       <PettyCashFormDialog

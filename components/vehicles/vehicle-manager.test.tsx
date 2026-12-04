@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 
 import { VehicleManager } from '@/components/vehicles/vehicle-manager'
@@ -67,28 +67,37 @@ describe('VehicleManager', () => {
     signOut()
   })
 
-  it('renders a page of vehicles with resolved type names and formatted EMIs', async () => {
+  it('renders a page of vehicles as cards, and as a table in list view', async () => {
     signInAs('ROOT_ADMIN')
     renderWithQuery(<VehicleManager />)
 
     expect(await screen.findByText('KA01AB1234')).toBeInTheDocument()
-    expect(screen.getByText('KA09XY5555')).toBeInTheDocument()
+    const list = within(screen.getByRole('region', { name: 'Vehicles list' }))
+    expect(list.getByText('KA09XY5555')).toBeInTheDocument()
+    expect(list.getByRole('link', { name: 'Open KA01AB1234' })).toHaveAttribute(
+      'href',
+      `/vehicles/${VEHICLE_FULL.id}`,
+    )
+
+    // The list view is the same data as a table.
+    fireEvent.click(screen.getByRole('button', { name: 'List view' }))
+    const table = within(list.getByRole('table'))
 
     // vehicle_type_id resolved to a name via the types list.
-    expect(screen.getByText('bike')).toBeInTheDocument()
-    expect(screen.getByText('van')).toBeInTheDocument()
+    expect(table.getByText('bike')).toBeInTheDocument()
+    expect(table.getByText('van')).toBeInTheDocument()
 
-    expect(screen.getByText('Honda Activa')).toBeInTheDocument()
+    expect(table.getByText('Honda Activa')).toBeInTheDocument()
     // emi_per_month is a decimal string, formatted as INR for display.
-    expect(screen.getByText('₹4,500.50')).toBeInTheDocument()
-    expect(screen.getByText('18')).toBeInTheDocument()
+    expect(table.getByText('₹4,500.50')).toBeInTheDocument()
+    expect(table.getByText('18')).toBeInTheDocument()
 
     // The sparse vehicle's unset fields render as dashes, not "null".
-    expect(screen.getAllByText('—').length).toBeGreaterThan(0)
+    expect(table.getAllByText('—').length).toBeGreaterThan(0)
 
     // is_active from the server.
-    expect(screen.getByText('Active')).toBeInTheDocument()
-    expect(screen.getByText('Inactive')).toBeInTheDocument()
+    expect(table.getByText('Active')).toBeInTheDocument()
+    expect(table.getByText('Inactive')).toBeInTheDocument()
   })
 
   it('drives pagination from the page/page_size params and the returned envelope', async () => {
@@ -147,7 +156,7 @@ describe('VehicleManager', () => {
     await screen.findByText('KA01AB1234')
     expect(listRequests[0].has('active_only')).toBe(false)
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Active only' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Active' }))
 
     await waitFor(() => {
       expect(listRequests[listRequests.length - 1].get('active_only')).toBe('true')

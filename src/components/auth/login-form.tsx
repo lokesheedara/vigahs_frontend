@@ -3,8 +3,7 @@
 import * as React from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import Link from "next/link";
-import { Mail, Lock, ArrowRight } from "lucide-react";
+import { Mail, Lock } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -133,12 +132,12 @@ function LoginForm({ onSuccess, redirectUrl, onLogin, isLoading = false }: Login
     >
       {/* Email Field */}
       <div className="space-y-2">
-        <Label htmlFor="email" className="text-slate-300">
+        <Label htmlFor="email">
           Email
         </Label>
         <div className="group relative">
           <Mail
-            className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-sky-300"
+            className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-primary"
             aria-hidden="true"
           />
           <Input
@@ -150,7 +149,7 @@ function LoginForm({ onSuccess, redirectUrl, onLogin, isLoading = false }: Login
             aria-describedby={errors.email ? "email-error" : undefined}
             disabled={isProcessing}
             className={cn(
-              "h-12 rounded-xl border-white/10 bg-white/5 pl-10 text-white placeholder:text-slate-500 focus-visible:border-sky-400/60 focus-visible:ring-sky-400/20",
+              "h-11 pl-10",
               errors.email && "border-destructive ring-destructive/20"
             )}
             {...register("email")}
@@ -170,12 +169,12 @@ function LoginForm({ onSuccess, redirectUrl, onLogin, isLoading = false }: Login
 
       {/* Password Field */}
       <div className="space-y-2">
-        <Label htmlFor="password" className="text-slate-300">
+        <Label htmlFor="password">
           Password
         </Label>
         <div className="group relative">
           <Lock
-            className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-sky-300"
+            className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-primary"
             aria-hidden="true"
           />
           <PasswordInput
@@ -187,7 +186,7 @@ function LoginForm({ onSuccess, redirectUrl, onLogin, isLoading = false }: Login
             error={errors.password?.message}
             disabled={isProcessing}
             className={cn(
-              "h-12 rounded-xl border-white/10 bg-white/5 pl-10 text-white placeholder:text-slate-500 focus-visible:border-sky-400/60 focus-visible:ring-sky-400/20",
+              "h-11 pl-10",
               errors.password && "border-destructive ring-destructive/20"
             )}
             {...register("password")}
@@ -205,7 +204,7 @@ function LoginForm({ onSuccess, redirectUrl, onLogin, isLoading = false }: Login
         )}
       </div>
 
-      {/* Remember Me and Forgot Password Row */}
+      {/* Remember me */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Controller
@@ -222,23 +221,18 @@ function LoginForm({ onSuccess, redirectUrl, onLogin, isLoading = false }: Login
           />
           <Label
             htmlFor="remember-me"
-            className="cursor-pointer text-sm font-normal text-slate-300"
+            className="cursor-pointer text-sm font-normal text-muted-foreground"
           >
-            Remember Me
+            Keep me signed in
           </Label>
         </div>
-        <Link
-          href="/auth/forgot-password"
-          className="rounded-sm text-sm text-sky-400 underline-offset-4 hover:text-sky-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/50 focus-visible:ring-offset-2 focus-visible:ring-offset-transparent"
-        >
-          Forgot Password
-        </Link>
       </div>
 
       {/* Sign In Button */}
       <Button
         type="submit"
-        className="mt-1 h-12 w-full rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 text-[15px] font-semibold text-white shadow-lg shadow-blue-950/40 hover:from-sky-400 hover:to-blue-500 focus-visible:ring-sky-400/50"
+        size="lg"
+        className="mt-1 h-11 w-full text-[0.9375rem] font-semibold"
         disabled={isProcessing}
       >
         {isProcessing ? (
@@ -264,12 +258,11 @@ function LoginForm({ onSuccess, redirectUrl, onLogin, isLoading = false }: Login
                 d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
               />
             </svg>
-            Signing In...
+            Signing in…
           </span>
         ) : (
           <span className="flex items-center gap-2">
-            Sign In
-            <ArrowRight className="h-4 w-4 transition-transform group-hover/button:translate-x-0.5" />
+            Sign in
           </span>
         )}
       </Button>

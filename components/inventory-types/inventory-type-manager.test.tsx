@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 
 import { InventoryTypeManager } from '@/components/inventory-types/inventory-type-manager'
@@ -32,8 +32,9 @@ describe('InventoryTypeManager', () => {
     expect(await screen.findByText('tools')).toBeInTheDocument()
     expect(screen.getByText('Hand and power tools')).toBeInTheDocument()
     expect(screen.getByText('pagers')).toBeInTheDocument()
-    expect(screen.getByText('Active')).toBeInTheDocument()
-    expect(screen.getByText('Inactive')).toBeInTheDocument()
+    const cards = within(screen.getByRole('list', { name: 'Inventory types' }))
+    expect(cards.getByText('Active')).toBeInTheDocument()
+    expect(cards.getByText('Inactive')).toBeInTheDocument()
   })
 
   it('offers no create action to a branch ADMIN', async () => {

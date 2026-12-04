@@ -3,15 +3,28 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeftIcon, PencilIcon, Trash2, Truck } from "lucide-react";
+import {
+  BanknoteIcon,
+  CalendarIcon,
+  CalendarRangeIcon,
+  ClipboardCheckIcon,
+  PencilIcon,
+  Trash2,
+  Truck,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { DetailRow, GlassPanel } from "@/components/shared/glass-panel";
 import { PageHeader } from "@/components/shared/page-header";
 import { PageStagger } from "@/components/shared/page-stagger";
-import { EmptyState, ErrorState, LoadingState } from "@/components/shared/data-states";
+import {
+  BackLink,
+  DetailDivider,
+  DetailFallback,
+  DetailNotes,
+} from "@/components/module-kit/detail-fallback";
+import { KpiRow } from "@/components/module-kit/kpi-row";
 import { ActiveBadge } from "@/components/shared/status-badge";
 import { DeleteVehicleDialog } from "@/components/vehicles/delete-vehicle-dialog";
 import { VehicleFormDialog } from "@/components/vehicles/vehicle-form-dialog";
@@ -20,7 +33,7 @@ import { useBranches } from "@/src/hooks/use-branches";
 import { useCurrentUser } from "@/src/hooks/use-current-user";
 import { useVehicleTypes } from "@/src/hooks/use-vehicle-types";
 import { useDeleteVehicle, useVehicle } from "@/src/hooks/use-vehicles";
-import { getApiErrorMessage, getApiErrorStatus } from "@/src/lib/api/errors";
+import { getApiErrorMessage } from "@/src/lib/api/errors";
 import { isRootAdmin } from "@/src/lib/auth/roles";
 import {
   formatDate,
@@ -28,16 +41,6 @@ import {
   formatEmiAmount,
   typeNameLookup,
 } from "@/src/lib/format";
-
-/** Label + value row for the details list. */
-function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex items-start justify-between gap-4">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-right font-medium">{children}</dd>
-    </div>
-  );
-}
 
 export default function VehicleDetailPage() {
   const params = useParams<{ vehicleId: string }>();
@@ -81,56 +84,25 @@ export default function VehicleDetailPage() {
     return (id: string) => byId.get(id);
   }, [branches]);
 
-  const backLink = (
-    <Link
-      href="/vehicles"
-      className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
-    >
-      <ArrowLeftIcon className="size-3.5" />
-      Vehicles
-    </Link>
-  );
-
-  if (vehicleQuery.isLoading) {
+  if (vehicleQuery.isLoading || vehicleQuery.isError) {
     return (
-      <div className="space-y-6">
-        {backLink}
-        <LoadingState label="Loading vehicle…" />
-      </div>
-    );
-  }
-
-  if (vehicleQuery.isError) {
-    const status = getApiErrorStatus(vehicleQuery.error);
-
-    // 404 — deleted or never existed. 403 — a cross-branch access attempt.
-    if (status === 404 || status === 403) {
-      return (
-        <div className="space-y-6">
-          {backLink}
-          <EmptyState
-            icon={Truck}
-            title={status === 404 ? "Vehicle not found" : "No access to this vehicle"}
-            description={
-              status === 404
-                ? "This vehicle has been deleted, or the link is no longer valid."
-                : "This vehicle belongs to another branch, so you cannot view it."
-            }
-            action={
-              <Button size="sm" variant="outline" render={<Link href="/vehicles" />}>
-                Back to vehicles
-              </Button>
-            }
-          />
-        </div>
-      );
-    }
-
-    return (
-      <div className="space-y-6">
-        {backLink}
-        <ErrorState error={vehicleQuery.error} onRetry={() => vehicleQuery.refetch()} />
-      </div>
+      <DetailFallback
+        listHref="/vehicles"
+        listLabel="Vehicles"
+        isLoading={vehicleQuery.isLoading}
+        error={vehicleQuery.error}
+        onRetry={() => vehicleQuery.refetch()}
+        loadingLabel="Loading vehicle…"
+        icon={Truck}
+        notFound={{
+          title: "Vehicle not found",
+          description: "This vehicle has been deleted, or the link is no longer valid.",
+        }}
+        forbidden={{
+          title: "No access to this vehicle",
+          description: "This vehicle belongs to another branch, so you cannot view it.",
+        }}
+      />
     );
   }
 
@@ -141,21 +113,15 @@ export default function VehicleDetailPage() {
   return (
     <PageStagger className="space-y-6">
       <PageHeader
-        eyebrow={backLink}
+        eyebrow={<BackLink href="/vehicles">Vehicles</BackLink>}
         title={vehicle.registration_number}
         description={
           <span className="inline-flex flex-wrap items-center gap-2">
             <span className="capitalize">{typeName(vehicle.vehicle_type_id)}</span>
             {branch && (
-              <>
-                <span aria-hidden>·</span>
-                <Link
-                  href={`/branches/${vehicle.branch_id}`}
-                  className="text-primary hover:underline"
-                >
-                  {branch}
-                </Link>
-              </>
+              <Link href={`/branches/${vehicle.branch_id}`} className="text-sea hover:underline">
+                {branch}
+              </Link>
             )}
             <ActiveBadge active={vehicle.is_active} />
           </span>
@@ -178,48 +144,50 @@ export default function VehicleDetailPage() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Details</CardTitle>
-          </CardHeader>
-          <Separator />
-          <CardContent className="pt-1">
-            <dl className="space-y-2.5 text-sm">
-              <DetailRow label="Registration">{vehicle.registration_number}</DetailRow>
-              <DetailRow label="Type">
-                <span className="capitalize">{typeName(vehicle.vehicle_type_id)}</span>
-              </DetailRow>
-              <DetailRow label="Make">{vehicle.make || "—"}</DetailRow>
-              <DetailRow label="Model">{vehicle.model || "—"}</DetailRow>
-              <DetailRow label="Purchase date">
-                {vehicle.purchase_date ? formatDate(vehicle.purchase_date) : "—"}
-              </DetailRow>
-              <DetailRow label="EMI per month">
-                <span className="tabular-nums">{formatEmiAmount(vehicle.emi_per_month)}</span>
-              </DetailRow>
-              <DetailRow label="EMIs remaining">
-                <span className="tabular-nums">{vehicle.emis_remaining ?? "—"}</span>
-              </DetailRow>
-              <DetailRow label="Last inspection">
-                {vehicle.last_inspection_date
-                  ? formatDate(vehicle.last_inspection_date)
-                  : "—"}
-              </DetailRow>
-              <Separator />
-              <DetailRow label="Registered">{formatDateTime(vehicle.created_at)}</DetailRow>
-              <DetailRow label="Last updated">{formatDateTime(vehicle.updated_at)}</DetailRow>
-            </dl>
+      <KpiRow
+        label="Vehicle figures"
+        items={[
+          {
+            label: "EMI per month",
+            icon: BanknoteIcon,
+            value: formatEmiAmount(vehicle.emi_per_month),
+          },
+          {
+            label: "EMIs remaining",
+            icon: CalendarRangeIcon,
+            value: vehicle.emis_remaining ?? "—",
+            caption: vehicle.emis_remaining === 0 ? "Fully paid" : undefined,
+            tone: vehicle.emis_remaining === 0 ? "ok" : undefined,
+          },
+          {
+            label: "Last inspection",
+            icon: ClipboardCheckIcon,
+            value: formatDate(vehicle.last_inspection_date),
+          },
+          {
+            label: "Purchased",
+            icon: CalendarIcon,
+            value: formatDate(vehicle.purchase_date),
+          },
+        ]}
+      />
 
-            {vehicle.notes && (
-              <>
-                <Separator className="my-4" />
-                <p className="text-xs text-muted-foreground">Notes</p>
-                <p className="mt-1 text-sm whitespace-pre-wrap">{vehicle.notes}</p>
-              </>
-            )}
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <GlassPanel title="Details">
+          <dl className="space-y-2.5 text-sm">
+            <DetailRow label="Registration">{vehicle.registration_number}</DetailRow>
+            <DetailRow label="Type">
+              <span className="capitalize">{typeName(vehicle.vehicle_type_id)}</span>
+            </DetailRow>
+            <DetailRow label="Make">{vehicle.make || "—"}</DetailRow>
+            <DetailRow label="Model">{vehicle.model || "—"}</DetailRow>
+            <DetailDivider />
+            <DetailRow label="Registered">{formatDateTime(vehicle.created_at)}</DetailRow>
+            <DetailRow label="Last updated">{formatDateTime(vehicle.updated_at)}</DetailRow>
+          </dl>
+
+          {vehicle.notes && <DetailNotes>{vehicle.notes}</DetailNotes>}
+        </GlassPanel>
 
         <VehicleQuickActions vehicle={vehicle} />
       </div>

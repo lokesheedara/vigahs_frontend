@@ -1,11 +1,17 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Archivo, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { Providers } from "@/src/components/providers";
+import { InlineScript } from "@/components/shared/inline-script";
 import "./globals.css";
+import { ACTIVE_PALETTE, paletteBrandVars } from "@/src/theme/palettes";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Archivo carries the whole UI: normal width for body copy, its semi-expanded
+// width (the `wdth` axis) for headings. See globals.css.
+const archivo = Archivo({
+  variable: "--font-archivo",
   subsets: ["latin"],
+  axes: ["wdth"],
 });
 
 const geistMono = Geist_Mono({
@@ -13,9 +19,32 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// The public site's faces, from Fontshare: Panchang is the wide, engineered
+// display cut for headlines; Switzer carries body copy and data.
+const panchang = localFont({
+  variable: "--font-panchang",
+  src: [
+    { path: "./fonts/Panchang-500.woff2", weight: "500" },
+    { path: "./fonts/Panchang-700.woff2", weight: "700" },
+  ],
+});
+
+const switzer = localFont({
+  variable: "--font-switzer",
+  src: [
+    { path: "./fonts/Switzer-400.woff2", weight: "400" },
+    { path: "./fonts/Switzer-500.woff2", weight: "500" },
+    { path: "./fonts/Switzer-600.woff2", weight: "600" },
+  ],
+});
+
 export const metadata: Metadata = {
-  title: "Vigahs ERP",
-  description: "Enterprise Resource Planning System",
+  title: {
+    default: "Vigahs Technologies — Marine engineering, Singapore",
+    template: "%s | Vigahs Technologies",
+  },
+  description:
+    "Ship repair, engine overhaul and machinery services for vessels calling at Singapore, since 2005.",
 };
 
 /**
@@ -34,11 +63,13 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${archivo.variable} ${geistMono.variable} ${panchang.variable} ${switzer.variable} h-full antialiased`}
+      data-palette={ACTIVE_PALETTE.id}
+      style={paletteBrandVars(ACTIVE_PALETTE)}
       suppressHydrationWarning
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <InlineScript html={themeScript} />
       </head>
       <body className="min-h-full flex flex-col">
         <Providers>{children}</Providers>

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { HttpResponse, http } from 'msw'
 
 import { VehicleTypeManager } from '@/components/vehicle-types/vehicle-type-manager'
@@ -32,8 +32,9 @@ describe('VehicleTypeManager', () => {
     expect(await screen.findByText('bike')).toBeInTheDocument()
     expect(screen.getByText('Two wheeler')).toBeInTheDocument()
     expect(screen.getByText('rickshaw')).toBeInTheDocument()
-    expect(screen.getByText('Active')).toBeInTheDocument()
-    expect(screen.getByText('Inactive')).toBeInTheDocument()
+    const cards = within(screen.getByRole('list', { name: 'Vehicle types' }))
+    expect(cards.getByText('Active')).toBeInTheDocument()
+    expect(cards.getByText('Inactive')).toBeInTheDocument()
   })
 
   it('offers no create action to a branch ADMIN', async () => {

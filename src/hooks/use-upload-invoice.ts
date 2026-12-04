@@ -20,6 +20,8 @@ export function useUploadInvoice(options: UseUploadInvoiceOptions = {}) {
     mutationFn: uploadInvoice,
     onSuccess: (invoice) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.invoices.all });
+      // The register shows which upload backs each line, so refresh it too.
+      queryClient.invalidateQueries({ queryKey: queryKeys.invoiceEntries.all });
       options.onSuccess?.(invoice);
     },
     onError: (error) => {

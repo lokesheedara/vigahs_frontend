@@ -8,7 +8,7 @@ function Spinner({ className, ...props }: React.ComponentProps<typeof Loader2Ico
       data-slot="spinner"
       role="status"
       aria-label="Loading"
-      className={cn("size-4 animate-spin", className)}
+      className={cn("size-4 animate-spin text-sea", className)}
       {...props}
     />
   )

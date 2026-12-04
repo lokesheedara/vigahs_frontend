@@ -1,143 +1,167 @@
 "use client"
 
 import * as React from "react"
-import Image from "next/image"
-import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
-import { motion, useReducedMotion } from "framer-motion"
-import { MenuIcon } from "lucide-react"
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { XIcon } from "lucide-react"
 
-import logo from "@/public/logo.png"
 import { cn } from "@/lib/utils"
-import { Badge } from "@/components/ui/badge"
-import { useAuth } from "@/src/hooks/use-auth"
-import { roleLabel } from "@/src/lib/auth/roles"
-import { SidebarNav } from "./sidebar-nav"
-import { UserMenu } from "./user-menu"
-import { ThemeToggle } from "./theme-toggle"
+import { useBranchScope } from "@/src/hooks/use-branch-scope"
+import { CommandPalette } from "./command-palette/command-palette"
+import { usePaletteShortcut } from "./command-palette/use-mod-key"
+import { ConsoleSidebar } from "./console-sidebar"
+import { ConsoleTopbar } from "./topbar/console-topbar"
+import { ROUND_BUTTON } from "./topbar/round-button"
+import { CONSOLE_THEME_CLASS, useConsoleTheme } from "./use-console-theme"
+import { VIEW_AS_BAR_HEIGHT, ViewAsBar } from "./view-as-bar"
 
-function Brand({
-  className,
-  tone = "sidebar",
-}: {
-  className?: string
-  /** "sidebar" sits on the navy rail; "default" sits on the light app surface. */
-  tone?: "sidebar" | "default"
-}) {
-  return (
-    <Link
-      href="/dashboard"
-      className={cn(
-        "flex items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-        className
-      )}
-    >
-      <Image
-        src={logo}
-        alt=""
-        width={36}
-        height={36}
-        priority
-        className="size-9 rounded-lg object-contain ring-1 ring-sidebar-border"
-      />
-      <span
-        className={cn(
-          "font-heading text-base font-semibold tracking-[0.18em]",
-          tone === "sidebar" ? "text-sidebar-foreground" : "text-foreground"
-        )}
-      >
-        VIGAHS
-      </span>
-    </Link>
-  )
+const COLLAPSE_KEY = "vigahs-sidebar-collapsed"
+
+/** Sidebar panel width and the matching left offset of the content column. */
+const LAYOUT = {
+  expanded: { sidebar: "w-64", content: "lg:pl-[17.5rem]" },
+  rail: { sidebar: "w-[4.75rem]", content: "lg:pl-[6.25rem]" },
+} as const
+
+function readCollapsed(): boolean {
+  try {
+    return localStorage.getItem(COLLAPSE_KEY) === "1"
+  } catch {
+    return false
+  }
 }
 
-function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
-  const { user } = useAuth()
-  return (
-    <div className="flex h-full flex-col gap-6 p-4">
-      <div className="px-2 pt-1">
-        <Brand />
-      </div>
-      <div className="flex-1 overflow-y-auto">
-        <SidebarNav role={user?.role} onNavigate={onNavigate} />
-      </div>
-      {user && (
-        <div className="rounded-xl border border-sidebar-border bg-sidebar-accent/40 p-3">
-          <p className="truncate text-sm font-medium text-sidebar-foreground">
-            {user.full_name}
-          </p>
-          <div className="mt-1.5">
-            <Badge variant={user.role === "ROOT_ADMIN" ? "info" : "secondary"}>
-              {roleLabel(user.role)}
-            </Badge>
-          </div>
-        </div>
-      )}
-    </div>
-  )
+/** Rail preference, restored after hydration so server and client agree. */
+function useSidebarCollapsed() {
+  const [collapsed, setCollapsed] = React.useState(false)
+
+  React.useEffect(() => {
+    if (readCollapsed()) setCollapsed(true) // eslint-disable-line react-hooks/set-state-in-effect -- one-time read of browser storage
+  }, [])
+
+  const toggle = () => {
+    setCollapsed((value) => {
+      try {
+        localStorage.setItem(COLLAPSE_KEY, value ? "0" : "1")
+      } catch {
+        // Storage unavailable (private mode); the preference just won't stick.
+      }
+      return !value
+    })
+  }
+
+  return [collapsed, toggle] as const
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
-  const [mobileOpen, setMobileOpen] = React.useState(false)
+/**
+ * Console shell in the light "clean dashboard" style: a floating white
+ * sidebar panel inset from the page edge (collapsible to an icon rail; a
+ * drawer on small screens) beside a floating top bar, over a pale tinted
+ * field. While a root admin views as a branch, a slim banner runs across the
+ * top and everything shifts down by its height (`--shell-top`). Hosts the ⌘K
+ * command palette.
+ */
+export function AppShell({ children }: Readonly<{ children: React.ReactNode }>) {
+  useConsoleTheme()
   const pathname = usePathname()
   const reduceMotion = useReducedMotion()
+  const { isViewingAs } = useBranchScope()
+  usePaletteShortcut()
+  const [collapsed, toggleCollapsed] = useSidebarCollapsed()
+  const [drawerOpen, setDrawerOpen] = React.useState(false)
+  const layout = collapsed ? LAYOUT.rail : LAYOUT.expanded
+
+  // Close the drawer when the route changes.
+  const [drawerPath, setDrawerPath] = React.useState(pathname)
+  if (drawerPath !== pathname) {
+    setDrawerPath(pathname)
+    setDrawerOpen(false)
+  }
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-sidebar-border bg-sidebar lg:block">
-        <SidebarBody />
+    <div
+      className={cn(CONSOLE_THEME_CLASS, "relative min-h-screen bg-background")}
+      style={{ "--shell-top": isViewingAs ? VIEW_AS_BAR_HEIGHT : "0px" } as React.CSSProperties}
+    >
+      <AnimatePresence>{isViewingAs && <ViewAsBar />}</AnimatePresence>
+
+      <aside
+        className={cn(
+          "fixed top-[calc(var(--shell-top)+0.75rem)] bottom-3 left-3 z-30 hidden transition-[width,top] duration-300 ease-out motion-reduce:transition-none lg:block",
+          layout.sidebar
+        )}
+      >
+        <ConsoleSidebar collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
       </aside>
 
-      {/* Mobile drawer */}
-      <DialogPrimitive.Root open={mobileOpen} onOpenChange={setMobileOpen}>
-        <DialogPrimitive.Portal>
-          <DialogPrimitive.Backdrop className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[1px] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 lg:hidden" />
-          <DialogPrimitive.Popup className="fixed inset-y-0 left-0 z-50 w-72 max-w-[80vw] border-r border-sidebar-border bg-sidebar shadow-2xl transition-transform duration-200 outline-none data-ending-style:-translate-x-full data-starting-style:-translate-x-full lg:hidden">
-            <DialogPrimitive.Title className="sr-only">Navigation</DialogPrimitive.Title>
-            <SidebarBody onNavigate={() => setMobileOpen(false)} />
-          </DialogPrimitive.Popup>
-        </DialogPrimitive.Portal>
-      </DialogPrimitive.Root>
+      <AnimatePresence>
+        {drawerOpen && <MobileDrawer reduceMotion={reduceMotion} onClose={() => setDrawerOpen(false)} />}
+      </AnimatePresence>
 
-      {/* Main column */}
-      <div className="lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-border bg-background/80 px-4 backdrop-blur-md sm:px-6">
-          <button
-            type="button"
-            onClick={() => setMobileOpen(true)}
-            aria-label="Open navigation menu"
-            className="flex size-9 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:hidden"
-          >
-            <MenuIcon className="size-5" />
-          </button>
+      <div
+        className={cn(
+          "relative min-w-0 overflow-x-clip pt-(--shell-top) transition-[padding] duration-300 ease-out motion-reduce:transition-none",
+          layout.content
+        )}
+      >
+        <ConsoleTopbar drawerOpen={drawerOpen} onOpenDrawer={() => setDrawerOpen(true)} />
 
-          <div className="lg:hidden">
-            <Brand tone="default" />
-          </div>
-
-          <div className="ml-auto flex items-center gap-2">
-            <ThemeToggle />
-            <div className="h-6 w-px bg-border" aria-hidden="true" />
-            <UserMenu />
-          </div>
-        </header>
-
-        <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
+        <main className="mx-auto w-full max-w-7xl px-4 pt-2 pb-10 sm:px-6 lg:px-8">
           {/* Gentle per-route crossfade; pages layer their own content
               stagger on top (see PageStagger). */}
           <motion.div
             key={pathname}
-            initial={reduceMotion ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
+            initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
           >
             {children}
           </motion.div>
         </main>
       </div>
+
+      <CommandPalette />
+    </div>
+  )
+}
+
+/** The sidebar as a floating panel over a faint scrim, on small screens. */
+function MobileDrawer({ reduceMotion, onClose }: Readonly<{ reduceMotion: boolean | null; onClose: () => void }>) {
+  const hidden = reduceMotion ? { opacity: 0 } : { x: "-110%" }
+  const shown = reduceMotion ? { opacity: 1 } : { x: 0 }
+
+  return (
+    <div className="fixed inset-0 z-40 lg:hidden">
+      <motion.button
+        type="button"
+        aria-label="Close menu"
+        tabIndex={-1}
+        className="absolute inset-0 bg-overlay/20 backdrop-blur-[2px]"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        onClick={onClose}
+      />
+      <motion.aside
+        role="dialog"
+        aria-modal="true"
+        aria-label="Console navigation"
+        className="absolute top-3 bottom-3 left-3 w-72 max-w-[calc(100vw-1.5rem)] rounded-xl shadow-overlay"
+        initial={hidden}
+        animate={shown}
+        exit={hidden}
+        transition={{ type: "spring", stiffness: 380, damping: 38 }}
+      >
+        <ConsoleSidebar inDrawer onNavigate={onClose} />
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close menu"
+          className={cn(ROUND_BUTTON, "absolute top-4 right-4 size-9 shadow-none")}
+        >
+          <XIcon aria-hidden />
+        </button>
+      </motion.aside>
     </div>
   )
 }

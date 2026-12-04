@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 
 import logo from "@/public/logo.png";
 
@@ -10,63 +10,59 @@ interface LoginCardProps {
 }
 
 /**
- * LoginCard — glass authentication panel for the fleet-command auth scene.
- *
- * Features:
- * - Frosted, translucent card that sits on the shared maritime background
- * - Compact brand mark shown on small screens (hero is hidden there)
- * - "Welcome aboard" heading with sign-in context
- * - Framer Motion entrance animation
+ * LoginCard — heading and frame for the sign-in form on the auth layout's
+ * form column.
  *
  * Validates: Requirements 1.1, 1.7, 1.9
  */
 export function LoginCard({ children }: LoginCardProps) {
+  const reduceMotion = useReducedMotion();
+
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={reduceMotion ? false : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: "easeOut" }}
-      className="w-full"
+      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+      className={[
+        "relative w-full overflow-hidden rounded-[1.75rem] border border-white/10 bg-hull/60 p-6 shadow-[0_30px_80px_-30px_rgb(0_0_0/0.7)] backdrop-blur-xl sm:p-9",
+        // Form fields: dark, bordered, sea-blue focus ring.
+        "[&_input]:rounded-xl [&_input]:border-white/10 [&_input]:bg-abyss-deep/60 [&_input]:text-foam [&_input]:shadow-none",
+        "[&_input]:border-white/10! [&_input]:bg-abyss-deep/60! [&_input]:placeholder:text-mist/60",
+        "[&_input:focus-visible]:border-sea! [&_input:focus-visible]:ring-sea/30!",
+        "[&_input[aria-invalid=true]]:border-destructive/60!",
+        "[&_.group:focus-within>svg]:text-sea",
+        // Primary action: bronze.
+        "[&_button[type=submit]]:rounded-xl [&_button[type=submit]]:bg-bronze! [&_button[type=submit]]:bg-none! [&_button[type=submit]]:text-on-bronze!",
+        "[&_button[type=submit]]:shadow-[0_10px_30px_-10px_color-mix(in_oklab,var(--p-bronze)_55%,transparent)]! [&_button[type=submit]]:focus-visible:ring-sea/50",
+      ].join(" ")}
     >
-      <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] p-7 shadow-2xl shadow-slate-950/50 backdrop-blur-xl sm:p-10">
-        {/* Accent hairline along the top edge */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-400/60 to-transparent" />
-        {/* Soft corner glow to echo the radar */}
-        <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-sky-500/10 blur-3xl" />
+      <div
+        className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-sea/50 to-transparent"
+        aria-hidden="true"
+      />
 
-        {/* Brand mark — only visible when the hero panel is hidden */}
-        <div className="relative mb-6 flex items-center gap-2.5 lg:hidden">
-          <Image
-            src={logo}
-            alt="Vigahs logo"
-            width={36}
-            height={36}
-            priority
-            placeholder="blur"
-            className="h-9 w-9 rounded-lg object-contain ring-1 ring-white/10"
-          />
-          <span className="text-sm font-semibold tracking-[0.2em] text-white">
-            VIGAHS
-          </span>
-        </div>
-
-        <div className="relative mb-6">
-          <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-sky-400/20 bg-sky-400/10 px-3 py-1 text-xs font-medium text-sky-200">
-            <span className="auth-ping h-1.5 w-1.5 rounded-full bg-sky-300" />
-            Secure sign-in
-          </span>
-          <h2 className="text-3xl font-semibold text-white">Welcome aboard</h2>
-          <p className="mt-2 text-[15px] text-slate-400">
-            Sign in to your fleet command console.
-          </p>
-        </div>
-
-        {children}
-
-        <p className="relative mt-7 text-center text-xs text-slate-500">
-          Secure access · Your session is encrypted end to end.
+      <div className="mb-8">
+        <Image
+          src={logo}
+          alt=""
+          width={44}
+          height={44}
+          className="mb-6 size-11 rounded-full bg-white object-contain ring-1 ring-white/20 lg:hidden"
+        />
+        <h2 className="font-display text-[1.75rem] font-bold text-foam sm:text-3xl">
+          Sign in
+        </h2>
+        <p className="mt-3 text-[0.9375rem] leading-relaxed text-mist">
+          Use the work email your administrator set up for you.
         </p>
       </div>
+
+      {children}
+
+      <p className="mt-8 border-t border-white/10 pt-6 text-sm leading-relaxed text-mist">
+        Forgot your password? Ask your root administrator to reset it from the
+        Admins page.
+      </p>
     </motion.div>
   );
 }
