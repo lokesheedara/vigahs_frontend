@@ -37,13 +37,28 @@ describe('InventoryTypeManager', () => {
     expect(cards.getByText('Inactive')).toBeInTheDocument()
   })
 
-  it('offers no create action to a branch ADMIN', async () => {
+  it('lets a branch ADMIN create a type too', async () => {
     signInAs('ADMIN')
-    renderWithQuery(<InventoryTypeManager />)
+    server.use(
+      http.post(`${API_BASE}/inventory-types`, async ({ request }) => {
+        createBody = (await request.json()) as Record<string, unknown>
+        return HttpResponse.json(
+          { id: 'type-gloves', name: 'gloves', description: null, is_active: true, created_at: '2026-08-04T22:01:10+05:30' },
+          { status: 201 },
+        )
+      }),
+    )
 
+    renderWithQuery(<InventoryTypeManager />)
     await screen.findByText('tools')
-    expect(screen.queryByRole('button', { name: 'New type' })).not.toBeInTheDocument()
-    expect(screen.getByText(/Only a root administrator can add new types/)).toBeInTheDocument()
+    expect(screen.queryByText(/Only an administrator can add new types/)).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'New type' }))
+    fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'gloves' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create type' }))
+
+    await waitFor(() => expect(createBody).not.toBeNull())
+    expect(createBody).toEqual({ name: 'gloves' })
   })
 
   it('lets a ROOT_ADMIN create a type and renders the name the server stored', async () => {

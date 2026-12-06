@@ -25,7 +25,7 @@ export async function listInventoryTypes(
   });
 }
 
-/** POST /inventory-types — ROOT_ADMIN only. 409 when the name already exists. */
+/** POST /inventory-types — ROOT_ADMIN or branch ADMIN. 409 when the name already exists. */
 export async function createInventoryType(
   data: InventoryTypeCreate
 ): Promise<InventoryType> {

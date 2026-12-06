@@ -25,7 +25,7 @@ export async function listVehicleTypes(
   });
 }
 
-/** POST /vehicle-types — ROOT_ADMIN only. 409 when the name already exists. */
+/** POST /vehicle-types — ROOT_ADMIN or branch ADMIN. 409 when the name already exists. */
 export async function createVehicleType(data: VehicleTypeCreate): Promise<VehicleType> {
   return apiClient.post<VehicleType>(API_ENDPOINTS.VEHICLE_TYPES.ROOT, data);
 }

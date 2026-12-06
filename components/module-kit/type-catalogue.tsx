@@ -37,16 +37,16 @@ interface TypeCatalogueProps {
   icon: LucideIcon
   /** Empty-state title, e.g. "No vehicle types yet". */
   emptyTitle: string
-  /** Empty-state hint for a root admin, who can create the first type. */
-  emptyHintRoot: string
+  /** Empty-state hint for an admin who can create the first type. */
+  emptyHintCreate: string
   /** Empty-state hint for everyone else. */
   emptyHint: string
   types: readonly CatalogueType[] | undefined
   isLoading: boolean
   error: unknown
   onRetry: () => void
-  /** Only ROOT_ADMIN may add types; others get no create action. */
-  isRoot: boolean
+  /** Root and branch admins may add types; anyone else gets no create action. */
+  canCreate: boolean
   onCreate: () => void
 }
 
@@ -68,26 +68,26 @@ function TypeCard({ type, icon }: Readonly<{ type: CatalogueType; icon: LucideIc
 
 /**
  * An org-wide type catalogue (vehicle or inventory types): every user can see
- * it, only ROOT_ADMIN can add to it. The API has no update or delete endpoint
+ * it, and any admin (root or branch) can add to it. The API has no update or delete endpoint
  * for types, so the cards carry no actions by design.
  */
 export function TypeCatalogue({
   title,
   icon,
   emptyTitle,
-  emptyHintRoot,
+  emptyHintCreate,
   emptyHint,
   types = [],
   isLoading,
   error,
   onRetry,
-  isRoot,
+  canCreate,
   onCreate,
 }: TypeCatalogueProps) {
   const [segment, setSegment] = React.useState<StatusSegment>("all")
   const shown = types.filter(MATCHES[segment])
   const active = types.filter(MATCHES.active).length
-  const createButton = isRoot && (
+  const createButton = canCreate && (
     <Button onClick={onCreate}>
       <PlusIcon />
       New type
@@ -108,7 +108,7 @@ export function TypeCatalogue({
       <EmptyState
         icon={icon}
         title={emptyTitle}
-        description={isRoot ? emptyHintRoot : emptyHint}
+        description={canCreate ? emptyHintCreate : emptyHint}
       />
     )
   } else {
@@ -126,9 +126,9 @@ export function TypeCatalogue({
       <PageHeader
         title={title}
         description={
-          isRoot
+          canCreate
             ? "Shared across every branch. Types can be created but not edited or deleted."
-            : "Shared across every branch. Only a root administrator can add new types."
+            : "Shared across every branch. Only an administrator can add new types."
         }
       />
       <ListPanel

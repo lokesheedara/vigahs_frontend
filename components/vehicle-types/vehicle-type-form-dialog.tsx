@@ -48,8 +48,8 @@ interface VehicleTypeFormDialogProps {
 }
 
 /**
- * Create an org-wide vehicle type. ROOT_ADMIN only — callers are responsible for
- * not rendering it for a branch ADMIN.
+ * Create an org-wide vehicle type. Root or branch admin — callers
+ * gate it on role.
  *
  * The server lowercases the name and collapses its whitespace, so `" BiKe "` is
  * stored as `"bike"`; the success toast echoes what the server actually stored.

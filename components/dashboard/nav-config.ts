@@ -122,7 +122,7 @@ export const NAV_ITEMS: NavItem[] = [
     matchNested: true,
   },
   {
-    // Types are org-wide and visible to everyone; only ROOT_ADMIN can add one.
+    // Types are org-wide and visible to everyone; any admin (root or branch) can add one.
     label: "Vehicle types",
     href: "/vehicle-types",
     icon: Tags,
@@ -130,7 +130,7 @@ export const NAV_ITEMS: NavItem[] = [
     group: "setup",
   },
   {
-    // Org-wide, same as vehicle types: visible to all, ROOT_ADMIN can add.
+    // Org-wide, same as vehicle types: visible to all, any admin can add.
     label: "Inventory types",
     href: "/inventory-types",
     icon: Tags,
