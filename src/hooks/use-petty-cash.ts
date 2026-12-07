@@ -4,10 +4,13 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import {
   createPettyCashEntry,
   deletePettyCashEntry,
+  deletePettyCashReceipt,
+  fetchPettyCashReceipt,
   getPettyCashBalance,
   getPettyCashEntry,
   listPettyCashEntries,
   updatePettyCashEntry,
+  uploadPettyCashReceipt,
 } from '@/src/lib/api/petty-cash';
 import { queryKeys } from '@/src/lib/api/query-keys';
 import type {
@@ -18,6 +21,7 @@ import type {
   PettyCashEntryListParams,
   PettyCashEntryListResponse,
   PettyCashEntryUpdate,
+  PettyCashReceiptFile,
 } from '@/src/types/petty-cash';
 
 /**
@@ -139,5 +143,65 @@ export function useDeletePettyCashEntry(options: UseDeletePettyCashEntryOptions 
     onError: (error, id) => {
       options.onError?.(error, id);
     },
+  });
+}
+
+interface UseReceiptMutationOptions {
+  onSuccess?: (entry: PettyCashEntry) => void;
+  onError?: (error: unknown) => void;
+}
+
+/**
+ * Attach (or replace) an entry's receipt. The returned entry seeds the detail
+ * cache and the lists are refreshed so their receipt markers update.
+ */
+export function useUploadPettyCashReceipt(options: UseReceiptMutationOptions = {}) {
+  const queryClient = useQueryClient();
+
+  return useMutation<PettyCashEntry, unknown, { id: string; file: File }>({
+    mutationFn: ({ id, file }) => uploadPettyCashReceipt(id, file),
+    onSuccess: (entry) => {
+      queryClient.setQueryData(queryKeys.pettyCash.detail(entry.id), entry);
+      queryClient.invalidateQueries({ queryKey: queryKeys.pettyCash.all });
+      options.onSuccess?.(entry);
+    },
+    onError: (error) => {
+      options.onError?.(error);
+    },
+  });
+}
+
+/** Remove an entry's receipt; the entry itself is kept. */
+export function useDeletePettyCashReceipt(options: UseReceiptMutationOptions = {}) {
+  const queryClient = useQueryClient();
+
+  return useMutation<PettyCashEntry, unknown, string>({
+    mutationFn: (id: string) => deletePettyCashReceipt(id),
+    onSuccess: (entry) => {
+      queryClient.setQueryData(queryKeys.pettyCash.detail(entry.id), entry);
+      queryClient.invalidateQueries({ queryKey: queryKeys.pettyCash.all });
+      options.onSuccess?.(entry);
+    },
+    onError: (error) => {
+      options.onError?.(error);
+    },
+  });
+}
+
+/**
+ * The receipt file of an entry, for previewing. Only fetched while `enabled`
+ * (the preview is open) and only when the entry has a receipt.
+ */
+export function usePettyCashReceiptFile(entry: PettyCashEntry, enabled: boolean) {
+  const hasReceipt = entry.receipt_filename !== null;
+  return useQuery<PettyCashReceiptFile>({
+    queryKey: queryKeys.pettyCash.receipt(
+      entry.id,
+      entry.receipt_filename ?? '',
+      entry.receipt_size ?? 0
+    ),
+    queryFn: () => fetchPettyCashReceipt(entry.id),
+    enabled: enabled && hasReceipt,
+    staleTime: Infinity,
   });
 }

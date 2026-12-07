@@ -106,5 +106,7 @@ export const API_ENDPOINTS = {
     BALANCE: '/petty-cash/balance',
     /** GET / PATCH / DELETE a single entry by id */
     DETAIL: (id: string) => `/petty-cash/${id}`,
+    /** PUT (multipart, attach/replace) / GET (the file) / DELETE an entry's receipt */
+    RECEIPT: (id: string) => `/petty-cash/${id}/receipt`,
   },
 } as const;

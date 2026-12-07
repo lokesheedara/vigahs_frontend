@@ -74,7 +74,7 @@ export async function deleteInvoice(id: string): Promise<void> {
  * Extract the filename from a `Content-Disposition` header, handling both the
  * plain `filename="..."` form and the RFC 5987 `filename*=UTF-8''...` form.
  */
-function parseFilename(contentDisposition: string | undefined, fallback: string): string {
+export function parseFilename(contentDisposition: string | undefined, fallback: string): string {
   if (!contentDisposition) return fallback;
 
   // Prefer the RFC 5987 extended form if present.

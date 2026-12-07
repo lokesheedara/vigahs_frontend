@@ -1,6 +1,7 @@
 // lib/api/petty-cash.ts
-import { apiClient } from './client';
+import { apiClient, axiosInstance } from './client';
 import { API_ENDPOINTS } from './endpoints';
+import { parseFilename } from './invoices';
 import type {
   PettyCashBalance,
   PettyCashBalanceParams,
@@ -9,6 +10,7 @@ import type {
   PettyCashEntryListParams,
   PettyCashEntryListResponse,
   PettyCashEntryUpdate,
+  PettyCashReceiptFile,
 } from '@/src/types/petty-cash';
 
 /**
@@ -95,4 +97,40 @@ export async function updatePettyCashEntry(
 /** DELETE /petty-cash/{id} — hard delete, 204 No Content. */
 export async function deletePettyCashEntry(id: string): Promise<void> {
   await apiClient.delete<void>(API_ENDPOINTS.PETTY_CASH.DETAIL(id));
+}
+
+/* ------------------------------ Receipts ---------------------------------- */
+
+/**
+ * PUT /petty-cash/{id}/receipt — attach a receipt (PDF or image), replacing any
+ * existing one. Returns the entry with its `receipt_*` fields filled in.
+ */
+export async function uploadPettyCashReceipt(id: string, file: File): Promise<PettyCashEntry> {
+  const form = new FormData();
+  form.append('file', file);
+  return apiClient.put<PettyCashEntry>(API_ENDPOINTS.PETTY_CASH.RECEIPT(id), form, {
+    // Let the browser set multipart/form-data with its boundary.
+    headers: { 'Content-Type': null },
+  });
+}
+
+/** DELETE /petty-cash/{id}/receipt — remove the receipt; the entry is kept. */
+export async function deletePettyCashReceipt(id: string): Promise<PettyCashEntry> {
+  return apiClient.delete<PettyCashEntry>(API_ENDPOINTS.PETTY_CASH.RECEIPT(id));
+}
+
+/**
+ * GET /petty-cash/{id}/receipt — the receipt bytes as a Blob plus its filename.
+ * Fetched through the API client (not a plain link) so auth and token refresh
+ * work the same as every other call.
+ */
+export async function fetchPettyCashReceipt(id: string): Promise<PettyCashReceiptFile> {
+  const response = await axiosInstance.get<Blob>(API_ENDPOINTS.PETTY_CASH.RECEIPT(id), {
+    responseType: 'blob',
+  });
+  const filename = parseFilename(
+    response.headers['content-disposition'] as string | undefined,
+    `receipt-${id}`
+  );
+  return { blob: response.data, filename };
 }

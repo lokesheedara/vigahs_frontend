@@ -21,9 +21,11 @@ import { Select } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { Field } from "@/components/shared/field"
+import { ReceiptPicker } from "@/components/petty-cash/receipt-picker"
 import {
   useCreatePettyCashEntry,
   useUpdatePettyCashEntry,
+  useUploadPettyCashReceipt,
 } from "@/src/hooks/use-petty-cash"
 import { getApiErrorMessage, getApiErrorStatus } from "@/src/lib/api/errors"
 import { formatMoney } from "@/src/lib/format"
@@ -154,6 +156,8 @@ export function PettyCashFormDialog({
   const isEdit = Boolean(entry)
   const requireBranch = showBranchSelector && !isEdit
   const [submitError, setSubmitError] = React.useState<string | null>(null)
+  const [receiptFile, setReceiptFile] = React.useState<File | null>(null)
+  const [receiptError, setReceiptError] = React.useState<string | null>(null)
 
   const schema = React.useMemo(() => buildSchema(requireBranch), [requireBranch])
 
@@ -177,6 +181,8 @@ export function PettyCashFormDialog({
   React.useEffect(() => {
     if (!open) return
     setSubmitError(null)
+    setReceiptFile(null)
+    setReceiptError(null)
     // A root admin viewing as a branch starts on that branch.
     reset(
       entry
@@ -205,28 +211,61 @@ export function PettyCashFormDialog({
     setSubmitError(message)
   }
 
+  const uploadReceipt = useUploadPettyCashReceipt()
+
+  /**
+   * After the entry itself is saved: upload the picked receipt, if any, then
+   * close. A failed upload keeps the saved entry and says where to retry.
+   * `savedMessage` is null when only the receipt changed.
+   */
+  const finishWithReceipt = (entryId: string, savedMessage: string | null) => {
+    if (!receiptFile) {
+      if (savedMessage) toast.success(savedMessage)
+      onOpenChange(false)
+      return
+    }
+    uploadReceipt.mutate(
+      { id: entryId, file: receiptFile },
+      {
+        onSuccess: () => {
+          toast.success(savedMessage ? `${savedMessage}, receipt attached` : "Receipt attached")
+          onOpenChange(false)
+        },
+        onError: (error) => {
+          const reason = getApiErrorMessage(error, "upload failed")
+          if (!savedMessage) {
+            // Nothing else was saved, so stay open and let the user retry.
+            setReceiptError(`The receipt didn't upload: ${reason}`)
+            return
+          }
+          toast.error(
+            `${savedMessage}, but the receipt didn't upload: ${reason} Attach it from the entry page.`,
+          )
+          onOpenChange(false)
+        },
+      },
+    )
+  }
+
   const createEntry = useCreatePettyCashEntry({
     onSuccess: (created) => {
       // Render what the server stored, not what was typed.
-      toast.success(
+      finishWithReceipt(
+        created.id,
         created.entry_type === "CREDIT"
           ? `${formatMoney(created.amount)} added to the float`
           : `${formatMoney(created.amount)} recorded as spent`,
       )
-      onOpenChange(false)
     },
     onError: handleMutationError,
   })
 
   const updateEntry = useUpdatePettyCashEntry(entry?.id ?? "", {
-    onSuccess: () => {
-      toast.success("Petty cash entry updated")
-      onOpenChange(false)
-    },
+    onSuccess: (updated) => finishWithReceipt(updated.id, "Petty cash entry updated"),
     onError: handleMutationError,
   })
 
-  const isPending = createEntry.isPending || updateEntry.isPending
+  const isPending = createEntry.isPending || updateEntry.isPending || uploadReceipt.isPending
 
   const branchOptions = React.useMemo(
     () =>
@@ -240,10 +279,15 @@ export function PettyCashFormDialog({
 
   const onSubmit = handleSubmit((values) => {
     setSubmitError(null)
+    if (receiptError) return
 
     if (entry) {
       const patch = buildPettyCashEntryPatch(entry, values)
       if (isEmptyPatch(patch)) {
+        if (receiptFile) {
+          finishWithReceipt(entry.id, null)
+          return
+        }
         toast.info("No changes to save")
         onOpenChange(false)
         return
@@ -418,6 +462,18 @@ export function PettyCashFormDialog({
             />
           </Field>
 
+          <ReceiptPicker
+            id="petty-cash-receipt"
+            file={receiptFile}
+            onFileChange={(file, error) => {
+              setReceiptFile(file)
+              setReceiptError(error)
+            }}
+            error={receiptError}
+            disabled={isPending}
+            currentFilename={entry?.receipt_filename}
+          />
+
           {submitError && (
             <div
               className="flex items-start gap-2 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
@@ -437,7 +493,7 @@ export function PettyCashFormDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
+            <Button type="submit" disabled={isPending || Boolean(receiptError)}>
               {isPending && <Spinner />}
               {isEdit ? "Save changes" : "Record movement"}
             </Button>

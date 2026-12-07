@@ -30,6 +30,7 @@ import { KpiRow } from "@/components/module-kit/kpi-row";
 import { DeletePettyCashDialog } from "@/components/petty-cash/delete-petty-cash-dialog";
 import { EntryTypeBadge } from "@/components/petty-cash/entry-type-badge";
 import { PettyCashFormDialog } from "@/components/petty-cash/petty-cash-form-dialog";
+import { ReceiptPanel } from "@/components/petty-cash/receipt-panel";
 import { useBranches } from "@/src/hooks/use-branches";
 import { useCurrentUser } from "@/src/hooks/use-current-user";
 import { useDeletePettyCashEntry, usePettyCashEntry } from "@/src/hooks/use-petty-cash";
@@ -172,6 +173,8 @@ export default function PettyCashEntryDetailPage() {
 
         {entry.description && <DetailNotes label="Description">{entry.description}</DetailNotes>}
       </GlassPanel>
+
+      <ReceiptPanel entry={entry} />
 
       <PettyCashFormDialog
         open={editOpen}

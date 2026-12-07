@@ -35,6 +35,14 @@ export interface PettyCashEntry {
   reference_no: string | null;
   /** YYYY-MM-DD — the date the cash actually moved. */
   entry_date: string;
+  /**
+   * The attached receipt (PDF or image), or all three `null` when there is
+   * none. The file itself is fetched from GET /petty-cash/{id}/receipt.
+   */
+  receipt_filename: string | null;
+  receipt_content_type: string | null;
+  /** Bytes. */
+  receipt_size: number | null;
   created_by_user_id: string;
   /** ISO 8601 timestamp */
   created_at: string;
@@ -133,4 +141,10 @@ export interface PettyCashBalanceParams {
   date_from?: string;
   /** YYYY-MM-DD, inclusive */
   date_to?: string;
+}
+
+/** A fetched receipt file, ready to preview or save. */
+export interface PettyCashReceiptFile {
+  blob: Blob;
+  filename: string;
 }

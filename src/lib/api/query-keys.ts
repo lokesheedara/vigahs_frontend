@@ -90,6 +90,12 @@ export const queryKeys = {
     list: (params: PettyCashEntryListParams) =>
       [...queryKeys.pettyCash.all, "list", params] as const,
     detail: (id: string) => [...queryKeys.pettyCash.all, "detail", id] as const,
+    /**
+     * The receipt file. Outside `all` so ledger mutations don't refetch the
+     * bytes; keyed by filename + size so a replaced receipt is fetched afresh.
+     */
+    receipt: (id: string, filename: string, size: number) =>
+      ["petty-cash-receipt", id, filename, size] as const,
     balance: (params: PettyCashBalanceParams) =>
       [...queryKeys.pettyCash.all, "balance", params] as const,
   },

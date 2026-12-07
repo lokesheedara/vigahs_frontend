@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { MoreHorizontalIcon, PencilIcon, Receipt, Trash2, Wallet } from "lucide-react"
+import { MoreHorizontalIcon, Paperclip, PencilIcon, Receipt, Trash2, Wallet } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -74,8 +74,19 @@ function PettyCashRow({
         {entry.category || "—"}
       </TableCell>
       <TableCell className="max-w-xs">
-        <span className="block truncate" title={entry.description ?? undefined}>
-          {entry.description || "—"}
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate" title={entry.description ?? undefined}>
+            {entry.description || "—"}
+          </span>
+          {entry.receipt_filename && (
+            <Paperclip
+              className="size-3.5 shrink-0 text-muted-foreground"
+              role="img"
+              aria-label="Receipt attached"
+            >
+              <title>Receipt attached</title>
+            </Paperclip>
+          )}
         </span>
       </TableCell>
       {showBranch && (
