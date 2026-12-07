@@ -5,10 +5,10 @@ import { formatEmiAmount, formatMakeModel, typeNameLookup } from './format';
 
 describe('formatEmiAmount', () => {
   it('formats the decimal string the API sends, exactly', () => {
-    expect(formatEmiAmount('4500.50')).toBe('₹4,500.50');
-    expect(formatEmiAmount('0')).toBe('₹0.00');
-    // Indian grouping, and no float rounding on a value a double can't hold.
-    expect(formatEmiAmount('12345678.99')).toBe('₹1,23,45,678.99');
+    expect(formatEmiAmount('4500.50')).toBe('S$4,500.50');
+    expect(formatEmiAmount('0')).toBe('S$0.00');
+    // Thousands grouping, and no float rounding on a value a double can't hold.
+    expect(formatEmiAmount('12345678.99')).toBe('S$12,345,678.99');
   });
 
   it('renders a dash when there is no EMI', () => {

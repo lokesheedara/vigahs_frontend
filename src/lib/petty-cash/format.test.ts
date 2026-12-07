@@ -91,8 +91,8 @@ describe('entryTypeSign', () => {
 
 describe('formatSignedAmount', () => {
   it('applies the direction to a stored amount that is always positive', () => {
-    expect(formatSignedAmount('CREDIT', '10000.00')).toBe('+₹10,000.00');
-    expect(formatSignedAmount('DEBIT', '1250.50')).toBe('-₹1,250.50');
+    expect(formatSignedAmount('CREDIT', '10000.00')).toBe('+S$10,000.00');
+    expect(formatSignedAmount('DEBIT', '1250.50')).toBe('-S$1,250.50');
   });
 
   it('renders a dash when there is no amount', () => {

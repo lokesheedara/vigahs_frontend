@@ -45,15 +45,29 @@ export function formatRelative(value: string | null | undefined): string {
   return formatDate(value);
 }
 
-const moneyFormatter = new Intl.NumberFormat("en-IN", {
+/** Amounts are Singapore dollars, shown as "S$" so they never read as USD. */
+const SGD_SYMBOL = "S$";
+
+/**
+ * Format with an SGD currency formatter, putting "S$" in place of the bare "$"
+ * that `Intl` prints for SGD. Accepts the API's decimal strings as-is.
+ */
+export function formatSgd(formatter: Intl.NumberFormat, value: number | string): string {
+  return formatter
+    .formatToParts(value as unknown as number)
+    .map((part) => (part.type === "currency" ? SGD_SYMBOL : part.value))
+    .join("");
+}
+
+const moneyFormatter = new Intl.NumberFormat("en-SG", {
   style: "currency",
-  currency: "INR",
+  currency: "SGD",
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
 
 /**
- * Format a money amount for display, e.g. "4500.50" -> "₹4,500.50".
+ * Format a money amount for display, e.g. "4500.50" -> "S$4,500.50".
  *
  * Every money field in this API is a server-side Decimal and therefore arrives
  * as a *string*. It is handed to `Intl.NumberFormat` as-is: the formatter accepts
@@ -63,7 +77,7 @@ const moneyFormatter = new Intl.NumberFormat("en-IN", {
 export function formatMoney(value: string | null | undefined): string {
   if (value === null || value === undefined || value.trim() === "") return "—";
   try {
-    return moneyFormatter.format(value as unknown as number);
+    return formatSgd(moneyFormatter, value);
   } catch {
     // Anything the formatter rejects is shown verbatim rather than swallowed.
     return value;

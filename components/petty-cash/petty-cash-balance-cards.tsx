@@ -16,7 +16,7 @@ import type { PettyCashBalance } from "@/src/types/petty-cash"
 interface PettyCashBalanceCardsProps {
   balances: PettyCashBalance[] | undefined
   isLoading: boolean
-  /** A failed balance fetch, so no figure is shown rather than a wrong ₹0.00. */
+  /** A failed balance fetch, so no figure is shown rather than a wrong S$0.00. */
   error?: unknown
   onRetry?: () => void
   /**
@@ -168,7 +168,7 @@ function BranchBreakdown({
  *
  * The API answers with one row per branch, so for a ROOT_ADMIN looking across
  * branches the cards show the org-wide sum and a per-branch breakdown sits
- * underneath. Sums are computed on integer paise (`sumDecimalStrings`), never on
+ * underneath. Sums are computed on integer cents (`sumDecimalStrings`), never on
  * floats, so the figures agree with the server's own arithmetic.
  */
 export function PettyCashBalanceCards({
@@ -182,7 +182,7 @@ export function PettyCashBalanceCards({
   const totals = React.useMemo(() => sumBalances(balances ?? []), [balances])
 
   // A money figure must never be guessed at: a failed fetch shows the failure,
-  // not a ₹0.00 that reads as a real balance.
+  // not an S$0.00 that reads as a real balance.
   if (error !== undefined && error !== null && !balances) {
     return <ErrorState error={error} onRetry={onRetry} className="py-8" />
   }

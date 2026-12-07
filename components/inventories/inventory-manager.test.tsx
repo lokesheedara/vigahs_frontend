@@ -89,8 +89,8 @@ describe('InventoryManager', () => {
     expect(table.getByText('6 pcs')).toBeInTheDocument()
     const sparseRow = table.getByRole('row', { name: /UNI-002/ })
     expect(within(sparseRow).getByText('1')).toBeInTheDocument()
-    // emi_per_month is a decimal string, formatted as INR for display.
-    expect(table.getByText('₹4,500.50')).toBeInTheDocument()
+    // emi_per_month is a decimal string, formatted as SGD for display.
+    expect(table.getByText('S$4,500.50')).toBeInTheDocument()
 
     // The sparse item's unset fields render as dashes, not "null".
     expect(table.getAllByText('—').length).toBeGreaterThan(0)

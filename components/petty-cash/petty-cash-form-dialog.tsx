@@ -310,7 +310,7 @@ export function PettyCashFormDialog({
               htmlFor="petty-cash-amount"
               error={errors.amount?.message}
               required
-              hint="INR, e.g. 1250.50"
+              hint="SGD, e.g. 1250.50"
             >
               <Input
                 id="petty-cash-amount"

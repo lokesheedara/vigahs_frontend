@@ -43,7 +43,7 @@ describe('PettyCashManager branch scope', () => {
     useBranchScopeStore.setState({ branchId: 'branch-2', ownerId: ROOT_ADMIN_USER.id })
     renderWithQuery(<PettyCashManager />)
 
-    await screen.findByText('+₹10,000.00')
+    await screen.findByText('+S$10,000.00')
 
     expect(listRequests.length).toBeGreaterThan(0)
     expect(listRequests.every((request) => request.get('branch_id') === 'branch-2')).toBe(true)
@@ -56,7 +56,7 @@ describe('PettyCashManager branch scope', () => {
     useBranchScopeStore.setState({ branchId: 'branch-2', ownerId: 'someone-else' })
     renderWithQuery(<PettyCashManager />)
 
-    await screen.findByText('+₹10,000.00')
+    await screen.findByText('+S$10,000.00')
 
     expect(listRequests.every((request) => !request.has('branch_id'))).toBe(true)
     expect(screen.getByLabelText('Filter by branch')).toBeInTheDocument()

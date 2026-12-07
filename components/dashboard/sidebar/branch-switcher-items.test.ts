@@ -18,8 +18,8 @@ describe('buildBranchSwitcherGroups', () => {
 
   it('describes each branch by staff and float once known', () => {
     const [, branches] = buildBranchSwitcherGroups({ branches: BRANCHES, employees: [STAFF], balances: BALANCES })
-    expect(branches.items[0].hint).toBe('1 staff · ₹3,749.50 float')
-    expect(branches.items[1].hint).toBe('0 staff · ₹10,000.00 float')
+    expect(branches.items[0].hint).toBe('1 staff · S$3,749.50 float')
+    expect(branches.items[1].hint).toBe('0 staff · S$10,000.00 float')
   })
 })
 

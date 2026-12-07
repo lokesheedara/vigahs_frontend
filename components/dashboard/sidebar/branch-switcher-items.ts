@@ -29,7 +29,7 @@ function countActiveStaff(employees: Employee[] | undefined): Map<string, number
   return map
 }
 
-/** "8 staff · ₹4,500.00 float", prefixed "Inactive ·"; the address while stats load. */
+/** "8 staff · S$4,500.00 float", prefixed "Inactive ·"; the address while stats load. */
 export function branchStatLine(branch: Branch, staff: number | undefined, cash: string | undefined): string {
   const stats: string[] = []
   if (staff !== undefined) stats.push(`${staff} staff`)

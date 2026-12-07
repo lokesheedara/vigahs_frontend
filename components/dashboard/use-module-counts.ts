@@ -62,7 +62,7 @@ export function useModuleCounts() {
     cash: {
       isLoading: cash.isLoading,
       isError: cash.isError,
-      /** Exact decimal string, summed in paise. */
+      /** Exact decimal string, summed in cents. */
       onHand: cash.data ? sumDecimalStrings(cash.data.map((row) => row.balance)) : undefined,
       branches: cash.data?.length ?? 0,
     },

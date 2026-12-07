@@ -46,7 +46,7 @@ describe('EntryFormDialog', () => {
     renderDialog()
     fill('Invoice amount', '12500.50')
     fill('Credit note', '500.25')
-    expect(screen.getByText('₹12,000.25')).toBeInTheDocument()
+    expect(screen.getByText('S$12,000.25')).toBeInTheDocument()
   })
 
   it('blocks a credit note larger than the amount', async () => {

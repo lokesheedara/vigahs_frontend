@@ -81,12 +81,12 @@ describe('Invoice register', () => {
     const table = await screen.findByRole('table', { name: 'Invoice register for 2026' })
     expect(await within(table).findByText('VT-2026-001')).toBeInTheDocument()
     expect(within(table).getByText('MT Straits Star')).toBeInTheDocument()
-    expect(within(table).getByText('₹12,000.25')).toBeInTheDocument()
+    expect(within(table).getByText('S$12,000.25')).toBeInTheDocument()
 
     const totalRow = within(table).getByText('Total 2026').closest('tr') as HTMLElement
-    expect(within(totalRow).getByText('₹20,500.50')).toBeInTheDocument()
-    expect(within(totalRow).getByText('₹500.25')).toBeInTheDocument()
-    expect(within(totalRow).getByText('₹20,000.25')).toBeInTheDocument()
+    expect(within(totalRow).getByText('S$20,500.50')).toBeInTheDocument()
+    expect(within(totalRow).getByText('S$500.25')).toBeInTheDocument()
+    expect(within(totalRow).getByText('S$20,000.25')).toBeInTheDocument()
     expect(within(totalRow).getByText('2 invoices')).toBeInTheDocument()
 
     // The linked upload shows as a paperclip; the other row offers to attach.

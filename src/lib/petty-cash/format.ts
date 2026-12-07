@@ -5,7 +5,7 @@
 // because every money field in the API shares it.
 //
 // Money arrives as a Decimal-as-*string*. Anything that adds or compares those
-// values here does it on integer paise via BigInt, never on floats, so a total
+// values here does it on integer cents via BigInt, never on floats, so a total
 // shown in the UI matches what the server would compute.
 
 import { formatMoney } from '@/src/lib/format';
@@ -28,7 +28,7 @@ const DECIMAL_PATTERN = /^-?\d+(\.\d+)?$/;
 const ZERO = BigInt(0);
 
 /**
- * A decimal string as an integer number of paise, or `null` when the value is
+ * A decimal string as an integer number of cents, or `null` when the value is
  * blank or not a plain decimal.
  *
  * Digits past the second decimal place are truncated rather than rounded — the
@@ -46,7 +46,7 @@ function toMinorUnits(value: string | null | undefined): bigint | null {
   return negative ? -scaled : scaled;
 }
 
-/** Paise back to a canonical decimal string, e.g. `-1250` paise -> `"-12.50"`. */
+/** Cents back to a canonical decimal string, e.g. `-1250` cents -> `"-12.50"`. */
 function fromMinorUnits(minor: bigint): string {
   const negative = minor < ZERO;
   const digits = (negative ? -minor : minor).toString().padStart(SCALE + 1, '0');
@@ -97,7 +97,7 @@ export function entryTypeSign(entryType: PettyCashEntryType): 1 | -1 {
 }
 
 /**
- * A ledger amount with its direction, e.g. `"+₹1,250.00"` / `"-₹300.00"`.
+ * A ledger amount with its direction, e.g. `"+S$1,250.00"` / `"-S$300.00"`.
  *
  * `amount` is always positive on the wire — the sign is carried by `entry_type`
  * — so the sign is applied here purely for display.

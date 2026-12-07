@@ -71,8 +71,8 @@ describe('PettyCashManager', () => {
 
     // A debit reads as money out, a credit as money in — the stored amount is
     // positive either way.
-    expect(await screen.findByText('-₹1,250.50')).toBeInTheDocument()
-    expect(screen.getByText('+₹10,000.00')).toBeInTheDocument()
+    expect(await screen.findByText('-S$1,250.50')).toBeInTheDocument()
+    expect(screen.getByText('+S$10,000.00')).toBeInTheDocument()
 
     expect(screen.getByText('Diesel for the pickup')).toBeInTheDocument()
     expect(screen.getByText('fuel')).toBeInTheDocument()
@@ -95,9 +95,9 @@ describe('PettyCashManager', () => {
     renderWithQuery(<PettyCashManager />)
 
     // 5000.00 + 10000.00 in, 1250.50 + 0.00 out, 3749.50 + 10000.00 left.
-    expect(await screen.findByText('₹15,000.00')).toBeInTheDocument()
-    expect(screen.getByText('₹1,250.50')).toBeInTheDocument()
-    expect(screen.getByText('₹13,749.50')).toBeInTheDocument()
+    expect(await screen.findByText('S$15,000.00')).toBeInTheDocument()
+    expect(screen.getByText('S$1,250.50')).toBeInTheDocument()
+    expect(screen.getByText('S$13,749.50')).toBeInTheDocument()
 
     // Without a date filter the figure is the current float.
     expect(screen.getByText('Cash on hand')).toBeInTheDocument()
@@ -110,15 +110,15 @@ describe('PettyCashManager', () => {
 
     const breakdown = await screen.findByText('By branch')
     expect(breakdown).toBeInTheDocument()
-    expect(screen.getByText('₹3,749.50')).toBeInTheDocument()
-    expect(screen.getByText('₹10,000.00')).toBeInTheDocument()
+    expect(screen.getByText('S$3,749.50')).toBeInTheDocument()
+    expect(screen.getByText('S$10,000.00')).toBeInTheDocument()
   })
 
   it('drives pagination from the page/page_size params and the returned envelope', async () => {
     signInAs('ROOT_ADMIN')
     renderWithQuery(<PettyCashManager />)
 
-    await screen.findByText('-₹1,250.50')
+    await screen.findByText('-S$1,250.50')
 
     // Counts come from the envelope (total 3, page_size 2 -> 2 pages).
     expect(screen.getByText(/Showing/)).toHaveTextContent('Showing 1–2 of 3')
@@ -142,7 +142,7 @@ describe('PettyCashManager', () => {
     signInAs('ROOT_ADMIN')
     renderWithQuery(<PettyCashManager />)
 
-    await screen.findByText('-₹1,250.50')
+    await screen.findByText('-S$1,250.50')
 
     expect(screen.getByLabelText('Filter by branch')).toBeInTheDocument()
     expect(screen.getByLabelText('Filter by movement type')).toBeInTheDocument()
@@ -152,7 +152,7 @@ describe('PettyCashManager', () => {
     signInAs('ADMIN')
     renderWithQuery(<PettyCashManager />)
 
-    await screen.findByText('-₹1,250.50')
+    await screen.findByText('-S$1,250.50')
 
     expect(screen.queryByLabelText('Filter by branch')).not.toBeInTheDocument()
     expect(screen.queryByText('Bengaluru HQ')).not.toBeInTheDocument()
@@ -168,7 +168,7 @@ describe('PettyCashManager', () => {
     signInAs('ADMIN')
     renderWithQuery(<PettyCashManager />)
 
-    await screen.findByText('-₹1,250.50')
+    await screen.findByText('-S$1,250.50')
     expect(listRequests[0].has('date_from')).toBe(false)
 
     fireEvent.change(screen.getByLabelText('From date'), {
@@ -195,7 +195,7 @@ describe('PettyCashManager', () => {
     signInAs('ADMIN')
     renderWithQuery(<PettyCashManager />)
 
-    await screen.findByText('-₹1,250.50')
+    await screen.findByText('-S$1,250.50')
     const requestsBefore = listRequests.length
 
     const category = screen.getByLabelText('Category')
@@ -216,7 +216,7 @@ describe('PettyCashManager', () => {
     }
   })
 
-  it('shows a failed balance as an error rather than a ₹0.00 total', async () => {
+  it('shows a failed balance as an error rather than a S$0.00 total', async () => {
     signInAs('ADMIN')
     server.use(
       http.get(`${API_BASE}/petty-cash/balance`, () =>
@@ -228,10 +228,10 @@ describe('PettyCashManager', () => {
 
     expect(await screen.findByText('Balance unavailable')).toBeInTheDocument()
     // A wrong-looking zero balance is worse than no balance at all.
-    expect(screen.queryByText('₹0.00')).not.toBeInTheDocument()
+    expect(screen.queryByText('S$0.00')).not.toBeInTheDocument()
     expect(screen.queryByText('Cash on hand')).not.toBeInTheDocument()
     // The ledger itself still loads.
-    expect(await screen.findByText('-₹1,250.50')).toBeInTheDocument()
+    expect(await screen.findByText('-S$1,250.50')).toBeInTheDocument()
   })
 
   it('surfaces a failed list with a retry action', async () => {

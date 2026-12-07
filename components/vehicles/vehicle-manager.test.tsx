@@ -88,8 +88,8 @@ describe('VehicleManager', () => {
     expect(table.getByText('van')).toBeInTheDocument()
 
     expect(table.getByText('Honda Activa')).toBeInTheDocument()
-    // emi_per_month is a decimal string, formatted as INR for display.
-    expect(table.getByText('₹4,500.50')).toBeInTheDocument()
+    // emi_per_month is a decimal string, formatted as SGD for display.
+    expect(table.getByText('S$4,500.50')).toBeInTheDocument()
     expect(table.getByText('18')).toBeInTheDocument()
 
     // The sparse vehicle's unset fields render as dashes, not "null".
