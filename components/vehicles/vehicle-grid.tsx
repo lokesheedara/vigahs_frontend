@@ -6,7 +6,8 @@ import { InspectionProgress } from "@/components/module-kit/inspection-progress"
 import { ItemTile, TILE_GRID, TileFact } from "@/components/module-kit/item-tile"
 import { ActiveBadge } from "@/components/shared/status-badge"
 import { VehicleActionsMenu, type VehicleRowActions } from "@/components/vehicles/vehicle-actions-menu"
-import { formatEmiAmount, formatMakeModel } from "@/src/lib/format"
+import { useCurrency } from "@/src/hooks/use-currency"
+import { formatMakeModel } from "@/src/lib/format"
 import type { Vehicle } from "@/src/types/vehicle"
 
 interface VehicleGridProps extends VehicleRowActions {
@@ -16,6 +17,7 @@ interface VehicleGridProps extends VehicleRowActions {
 
 /** The fleet as cards: registration, type, inspection cycle and EMI facts. */
 export function VehicleGrid({ vehicles, typeName, ...actions }: VehicleGridProps) {
+  const { money } = useCurrency()
   return (
     <ul className={TILE_GRID}>
       {vehicles.map((vehicle) => (
@@ -37,8 +39,8 @@ export function VehicleGrid({ vehicles, typeName, ...actions }: VehicleGridProps
             actions={<VehicleActionsMenu vehicle={vehicle} {...actions} />}
             facts={
               <>
-                <TileFact label="EMI / month">{formatEmiAmount(vehicle.emi_per_month)}</TileFact>
-                <TileFact label="EMIs left">{vehicle.emis_remaining ?? "—"}</TileFact>
+                <TileFact label="Monthly installment">{money(vehicle.monthly_installment, vehicle.branch_id)}</TileFact>
+                <TileFact label="Loan remaining">{money(vehicle.loan_remaining, vehicle.branch_id)}</TileFact>
               </>
             }
           >

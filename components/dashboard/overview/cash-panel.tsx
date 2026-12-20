@@ -4,7 +4,7 @@ import Link from "next/link"
 import { ArrowDownLeft, ArrowUpRight, TriangleAlert, Wallet } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import { formatMoney } from "@/src/lib/format"
+import { useCurrency } from "@/src/hooks/use-currency"
 import { isNegativeAmount } from "@/src/lib/petty-cash/format"
 import type { PettyCashBalance } from "@/src/types/petty-cash"
 import { OverviewPanel, PanelEmpty, PanelError, PanelSkeleton, type QueryState } from "./panel"
@@ -87,6 +87,7 @@ export function CashPanel({
 }
 
 function BranchBars({ rows, branchName }: { rows: PettyCashBalance[]; branchName: (id: string) => string | undefined }) {
+  const { money } = useCurrency()
   const sorted = [...rows].sort((a, b) => Number(b.balance) - Number(a.balance))
   const max = Math.max(...sorted.map((r) => magnitude(r.balance)))
   return (
@@ -99,7 +100,7 @@ function BranchBars({ rows, branchName }: { rows: PettyCashBalance[]; branchName
               <span className="min-w-0 truncate text-foreground">{branchName(row.branch_id) ?? "Unknown branch"}</span>
               <span className={cn("shrink-0 font-medium tabular-nums", negative ? "text-alarm" : "text-sea")}>
                 {negative && <TriangleAlert className="mr-1 inline size-3.5 -translate-y-px" aria-label="Overdrawn" />}
-                {formatMoney(row.balance)}
+                {money(row.balance, row.branch_id)}
               </span>
             </div>
             <Bar value={magnitude(row.balance)} max={max} tone={negative ? "alarm" : "sea"} />
@@ -114,13 +115,14 @@ function BranchBars({ rows, branchName }: { rows: PettyCashBalance[]; branchName
 }
 
 function InOut({ row }: { row: PettyCashBalance }) {
+  const { money } = useCurrency()
   const negative = isNegativeAmount(row.balance)
   const max = Math.max(magnitude(row.total_credit), magnitude(row.total_debit))
   return (
     <div className="flex flex-1 flex-col gap-5">
       <div>
         <p className={cn("text-3xl font-medium tabular-nums", negative ? "text-alarm" : "text-sea")}>
-          {formatMoney(row.balance)}
+          {money(row.balance, row.branch_id)}
         </p>
         <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
           {negative && <TriangleAlert className="size-3.5 text-alarm" aria-hidden />}
@@ -134,7 +136,7 @@ function InOut({ row }: { row: PettyCashBalance }) {
               <ArrowDownLeft className="size-3.5 text-ok" aria-hidden />
               Topped up
             </span>
-            <span className="font-medium text-foreground tabular-nums">{formatMoney(row.total_credit)}</span>
+            <span className="font-medium text-foreground tabular-nums">{money(row.total_credit, row.branch_id)}</span>
           </div>
           <Bar value={magnitude(row.total_credit)} max={max} tone="ok" />
         </li>
@@ -144,7 +146,7 @@ function InOut({ row }: { row: PettyCashBalance }) {
               <ArrowUpRight className="size-3.5 text-bronze" aria-hidden />
               Spent
             </span>
-            <span className="font-medium text-foreground tabular-nums">{formatMoney(row.total_debit)}</span>
+            <span className="font-medium text-foreground tabular-nums">{money(row.total_debit, row.branch_id)}</span>
           </div>
           <Bar value={magnitude(row.total_debit)} max={max} tone="bronze" />
         </li>

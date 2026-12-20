@@ -3,6 +3,7 @@
 // Centralized React Query key factory. Keeping keys in one place makes cache
 // invalidation predictable and avoids stringly-typed drift across hooks.
 
+import type { AttachmentOwner } from "@/src/types/attachment";
 import type { InventoryItemListParams } from "@/src/types/inventory";
 import type { InvoiceListParams } from "@/src/types/invoice";
 import type {
@@ -82,6 +83,12 @@ export const queryKeys = {
     list: (params: InventoryItemListParams) =>
       [...queryKeys.inventories.all, "list", params] as const,
     detail: (id: string) => [...queryKeys.inventories.all, "detail", id] as const,
+  },
+  attachments: {
+    list: (owner: AttachmentOwner, ownerId: string) =>
+      ["attachments", owner, ownerId] as const,
+    /** A file's bytes; attachments never change, so the id is enough. */
+    file: (attachmentId: string) => ["attachment-file", attachmentId] as const,
   },
   pettyCash: {
     // `balance` lives under the same root as the lists, so invalidating `all`

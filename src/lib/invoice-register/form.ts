@@ -28,13 +28,36 @@ export interface RegisterFieldValues {
   credit_note: string;
 }
 
+/** Validus factoring money fields, all optional. */
+export const VALIDUS_MONEY_FIELDS = [
+  'validus_first_payment',
+  'validus_disbursal_fee',
+  'validus_repaid_amount',
+  'final_amount_received',
+] as const;
+
+export type ValidusMoneyField = (typeof VALIDUS_MONEY_FIELDS)[number];
+
+/** Validus factoring inputs; blank means not factored (yet). */
+export type ValidusFormValues = Record<ValidusMoneyField | 'validus_payment_date', string>;
+
 /** The full create/edit form. Everything is a string, as inputs produce. */
-export interface InvoiceEntryFormValues extends RegisterFieldValues {
+export interface InvoiceEntryFormValues extends RegisterFieldValues, ValidusFormValues {
   /** YYYY-MM-DD */
   invoice_date: string;
   remarks: string;
   /** Root admin in company view only. */
   branch_id: string;
+}
+
+function emptyValidus(): ValidusFormValues {
+  return {
+    validus_first_payment: '',
+    validus_payment_date: '',
+    validus_disbursal_fee: '',
+    validus_repaid_amount: '',
+    final_amount_received: '',
+  };
 }
 
 export type FormErrors<T> = Partial<Record<keyof T, string>>;
@@ -44,7 +67,13 @@ export function emptyRegisterFields(): RegisterFieldValues {
 }
 
 export function emptyInvoiceEntryFormValues(invoiceDate: string): InvoiceEntryFormValues {
-  return { ...emptyRegisterFields(), invoice_date: invoiceDate, remarks: '', branch_id: '' };
+  return {
+    ...emptyRegisterFields(),
+    ...emptyValidus(),
+    invoice_date: invoiceDate,
+    remarks: '',
+    branch_id: '',
+  };
 }
 
 /** Seed the edit form verbatim so untouched fields diff as unchanged. */
@@ -57,6 +86,11 @@ export function invoiceEntryToFormValues(entry: InvoiceEntry): InvoiceEntryFormV
     invoice_date: entry.invoice_date,
     remarks: entry.remarks ?? '',
     branch_id: entry.branch_id,
+    validus_first_payment: entry.validus_first_payment ?? '',
+    validus_payment_date: entry.validus_payment_date ?? '',
+    validus_disbursal_fee: entry.validus_disbursal_fee ?? '',
+    validus_repaid_amount: entry.validus_repaid_amount ?? '',
+    final_amount_received: entry.final_amount_received ?? '',
   };
 }
 
@@ -81,6 +115,11 @@ function creditNoteError(credit: string, amount: string): string | undefined {
     return 'Credit note cannot exceed the invoice amount';
   }
   return undefined;
+}
+
+function optionalMoneyError(value: string): string | undefined {
+  if (!value.trim()) return undefined;
+  return isMoneyInput(value) ? undefined : MONEY_FORMAT_MESSAGE;
 }
 
 /** Drop the keys whose value is undefined, so `{}` means "valid". */
@@ -113,6 +152,13 @@ export function validateInvoiceEntryForm(
         ? `Use at most ${MAX_REMARKS_LENGTH} characters`
         : undefined,
     branch_id: options.requireBranch && !values.branch_id ? 'Select a branch' : undefined,
+    ...Object.fromEntries(
+      VALIDUS_MONEY_FIELDS.map((field) => [field, optionalMoneyError(values[field])])
+    ),
+    validus_payment_date:
+      values.validus_payment_date && !DATE_PATTERN.test(values.validus_payment_date)
+        ? 'Enter a valid date'
+        : undefined,
   });
 }
 
@@ -155,6 +201,11 @@ export function buildInvoiceEntryCreate(
   const remarks = values.remarks.trim();
   if (remarks) body.remarks = remarks;
   if (branchId) body.branch_id = branchId;
+  for (const field of VALIDUS_MONEY_FIELDS) {
+    const value = values[field].trim();
+    if (value) body[field] = value;
+  }
+  if (values.validus_payment_date) body.validus_payment_date = values.validus_payment_date;
   return body;
 }
 
@@ -181,6 +232,23 @@ function moneyChanges(entry: InvoiceEntry, values: InvoiceEntryFormValues): Invo
   return patch;
 }
 
+/** Changed Validus fields; a cleared one is sent as `null`. */
+function validusChanges(entry: InvoiceEntry, values: InvoiceEntryFormValues): InvoiceEntryUpdate {
+  const patch: InvoiceEntryUpdate = {};
+  for (const field of VALIDUS_MONEY_FIELDS) {
+    const value = values[field].trim();
+    const stored = entry[field];
+    if (!value) {
+      if (stored !== null) patch[field] = null;
+    } else if (stored === null || !decimalsEqual(value, stored)) {
+      patch[field] = value;
+    }
+  }
+  const date = values.validus_payment_date || null;
+  if (date !== entry.validus_payment_date) patch.validus_payment_date = date;
+  return patch;
+}
+
 /** PATCH body: only what changed; an emptied remark is sent as `null`. */
 export function buildInvoiceEntryPatch(
   entry: InvoiceEntry,
@@ -189,7 +257,7 @@ export function buildInvoiceEntryPatch(
   const patch = { ...textChanges(entry, values), ...moneyChanges(entry, values) };
   const remarks = values.remarks.trim();
   if (remarks !== (entry.remarks ?? '')) patch.remarks = remarks || null;
-  return patch;
+  return { ...patch, ...validusChanges(entry, values) };
 }
 
 export function isEmptyPatch(patch: InvoiceEntryUpdate): boolean {

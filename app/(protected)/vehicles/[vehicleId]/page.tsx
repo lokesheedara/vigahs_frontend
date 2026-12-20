@@ -1,5 +1,7 @@
 "use client";
 
+import { AttachmentsEditor } from "@/components/shared/attachments-editor";
+import { useCurrency } from "@/src/hooks/use-currency";
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -38,7 +40,6 @@ import { isRootAdmin } from "@/src/lib/auth/roles";
 import {
   formatDate,
   formatDateTime,
-  formatEmiAmount,
   typeNameLookup,
 } from "@/src/lib/format";
 
@@ -59,6 +60,7 @@ export default function VehicleDetailPage() {
   const activeTypesQuery = useVehicleTypes(true);
   const { data: branches = [], isLoading: branchesLoading } = useBranches(isRoot);
 
+  const { money } = useCurrency();
   const [editOpen, setEditOpen] = React.useState(false);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
 
@@ -148,26 +150,26 @@ export default function VehicleDetailPage() {
         label="Vehicle figures"
         items={[
           {
-            label: "EMI per month",
+            label: "Monthly installment",
             icon: BanknoteIcon,
-            value: formatEmiAmount(vehicle.emi_per_month),
+            value: money(vehicle.monthly_installment, vehicle.branch_id),
           },
           {
-            label: "EMIs remaining",
+            label: "Loan remaining",
             icon: CalendarRangeIcon,
-            value: vehicle.emis_remaining ?? "—",
-            caption: vehicle.emis_remaining === 0 ? "Fully paid" : undefined,
-            tone: vehicle.emis_remaining === 0 ? "ok" : undefined,
+            value: money(vehicle.loan_remaining, vehicle.branch_id),
+            caption: vehicle.loan_remaining !== null && Number(vehicle.loan_remaining) === 0 ? "Fully paid" : undefined,
+            tone: vehicle.loan_remaining !== null && Number(vehicle.loan_remaining) === 0 ? "ok" : undefined,
           },
           {
-            label: "Last inspection",
-            icon: ClipboardCheckIcon,
-            value: formatDate(vehicle.last_inspection_date),
-          },
-          {
-            label: "Purchased",
+            label: "Road tax expiry",
             icon: CalendarIcon,
-            value: formatDate(vehicle.purchase_date),
+            value: formatDate(vehicle.road_tax_expiry),
+          },
+          {
+            label: "Insurance expiry",
+            icon: ClipboardCheckIcon,
+            value: formatDate(vehicle.insurance_expiry),
           },
         ]}
       />
@@ -175,12 +177,30 @@ export default function VehicleDetailPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <GlassPanel title="Details">
           <dl className="space-y-2.5 text-sm">
-            <DetailRow label="Registration">{vehicle.registration_number}</DetailRow>
+            <DetailRow label="Vehicle number">{vehicle.registration_number}</DetailRow>
             <DetailRow label="Type">
               <span className="capitalize">{typeName(vehicle.vehicle_type_id)}</span>
             </DetailRow>
             <DetailRow label="Make">{vehicle.make || "—"}</DetailRow>
             <DetailRow label="Model">{vehicle.model || "—"}</DetailRow>
+            <DetailRow label="IU label no.">{vehicle.iu_label_no || "—"}</DetailRow>
+            <DetailRow label="Purchased">{formatDate(vehicle.purchase_date)}</DetailRow>
+            <DetailRow label="Last inspection">{formatDate(vehicle.last_inspection_date)}</DetailRow>
+            <DetailDivider />
+            <DetailRow label="Insurer">{vehicle.insurer || "—"}</DetailRow>
+            <DetailRow label="Policy no.">{vehicle.insurance_policy_no || "—"}</DetailRow>
+            <DetailRow label="Insurance expiry">{formatDate(vehicle.insurance_expiry)}</DetailRow>
+            <DetailRow label="Road tax expiry">{formatDate(vehicle.road_tax_expiry)}</DetailRow>
+            <DetailDivider />
+            <DetailRow label="Season parking">{vehicle.season_parking ? "Yes" : "No"}</DetailRow>
+            {vehicle.season_parking && (
+              <>
+                <DetailRow label="Parking location">{vehicle.season_parking_location || "—"}</DetailRow>
+                <DetailRow label="Parking period">
+                  {formatDate(vehicle.season_parking_start)} – {formatDate(vehicle.season_parking_end)}
+                </DetailRow>
+              </>
+            )}
             <DetailDivider />
             <DetailRow label="Registered">{formatDateTime(vehicle.created_at)}</DetailRow>
             <DetailRow label="Last updated">{formatDateTime(vehicle.updated_at)}</DetailRow>
@@ -191,6 +211,10 @@ export default function VehicleDetailPage() {
 
         <VehicleQuickActions vehicle={vehicle} />
       </div>
+
+      <GlassPanel title="Documents">
+        <AttachmentsEditor owner="vehicles" ownerId={vehicle.id} idPrefix="vehicle-documents" />
+      </GlassPanel>
 
       <VehicleFormDialog
         open={editOpen}

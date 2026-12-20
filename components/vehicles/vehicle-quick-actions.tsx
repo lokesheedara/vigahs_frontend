@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { CalendarCheck, Minus, Plus } from "lucide-react"
+import { CalendarCheck, Minus } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -11,6 +11,8 @@ import { Label } from "@/components/ui/label"
 import { Spinner } from "@/components/ui/spinner"
 import { useUpdateVehicle } from "@/src/hooks/use-vehicles"
 import { getApiErrorMessage } from "@/src/lib/api/errors"
+import { useCurrency } from "@/src/hooks/use-currency"
+import { compareDecimals, subtractDecimals } from "@/src/lib/decimal"
 import { formatDate, todayISO } from "@/src/lib/format"
 import type { Vehicle } from "@/src/types/vehicle"
 
@@ -19,8 +21,8 @@ interface VehicleQuickActionsProps {
 }
 
 /**
- * The two edits that happen most often in practice — ticking off a paid EMI and
- * logging an inspection — as one-click PATCHes.
+ * The two edits that happen most often in practice — recording a monthly
+ * installment paid and logging an inspection — as one-click PATCHes.
  *
  * Each action sends a single-field body, which is exactly what the API's patch
  * semantics want: every other field is omitted and therefore left untouched.
@@ -28,7 +30,8 @@ interface VehicleQuickActionsProps {
 export function VehicleQuickActions({ vehicle }: VehicleQuickActionsProps) {
   const [inspectionDate, setInspectionDate] = React.useState(todayISO)
   // Which quick action is in flight, so only that control shows a spinner.
-  const [pendingAction, setPendingAction] = React.useState<"emi" | "inspection" | null>(null)
+  const [pendingAction, setPendingAction] = React.useState<"installment" | "inspection" | null>(null)
+  const { money } = useCurrency()
 
   const update = useUpdateVehicle(vehicle.id, {
     onSuccess: () => setPendingAction(null),
@@ -39,21 +42,27 @@ export function VehicleQuickActions({ vehicle }: VehicleQuickActionsProps) {
   })
 
   const isPending = update.isPending
-  const emisRemaining = vehicle.emis_remaining
+  const { loan_remaining: remaining, monthly_installment: installment } = vehicle
+  const canPay =
+    remaining !== null &&
+    installment !== null &&
+    compareDecimals(installment, "0") === 1 &&
+    compareDecimals(remaining, "0") === 1
 
-  const adjustEmis = (delta: number) => {
-    if (emisRemaining === null) return
-    const next = emisRemaining + delta
-    if (next < 0) return
-    setPendingAction("emi")
+  const recordInstallment = () => {
+    if (!canPay) return
+    const left = subtractDecimals(remaining, installment) ?? "0.00"
+    // The last installment may be larger than what is left; never go below 0.
+    const next = compareDecimals(left, "0") === -1 ? "0.00" : left
+    setPendingAction("installment")
     update.mutate(
-      { emis_remaining: next },
+      { loan_remaining: next },
       {
         onSuccess: (updated) => {
           toast.success(
-            updated.emis_remaining === 0
-              ? "All EMIs cleared"
-              : `${updated.emis_remaining} EMIs remaining`,
+            compareDecimals(updated.loan_remaining ?? "0", "0") === 0
+              ? "Loan fully paid"
+              : `${money(updated.loan_remaining, updated.branch_id)} left on the loan`,
           )
         },
       },
@@ -77,43 +86,31 @@ export function VehicleQuickActions({ vehicle }: VehicleQuickActionsProps) {
     <GlassPanel title="Quick actions" className="self-start">
       <div className="space-y-5">
         <div className="space-y-2">
-          <Label htmlFor="vehicle-emis-quick">EMIs remaining</Label>
-          {emisRemaining === null ? (
+          <p className="text-sm font-medium" id="vehicle-loan-quick-label">
+            Loan remaining
+          </p>
+          {remaining === null ? (
             <p className="text-sm text-muted-foreground">
-              Not tracked for this vehicle — edit it to record an EMI schedule.
+              Not tracked for this vehicle — edit it to record the loan.
             </p>
           ) : (
-            <div className="flex items-center gap-3">
-              <Button
-                variant="outline"
-                size="icon-sm"
-                aria-label="Record one EMI paid"
-                title="Record one EMI paid"
-                disabled={isPending || emisRemaining === 0}
-                onClick={() => adjustEmis(-1)}
-              >
-                <Minus />
-              </Button>
+            <div className="flex flex-wrap items-center gap-3">
               <span
-                id="vehicle-emis-quick"
-                className="min-w-10 text-center font-heading text-2xl font-semibold tabular-nums"
+                aria-labelledby="vehicle-loan-quick-label"
+                className="font-heading text-2xl font-semibold tabular-nums"
                 aria-live="polite"
               >
-                {pendingAction === "emi" ? <Spinner /> : emisRemaining}
+                {pendingAction === "installment" ? <Spinner /> : money(remaining, vehicle.branch_id)}
               </span>
-              <Button
-                variant="outline"
-                size="icon-sm"
-                aria-label="Add one EMI"
-                title="Add one EMI"
-                disabled={isPending}
-                onClick={() => adjustEmis(1)}
-              >
-                <Plus />
-              </Button>
-              <span className="text-sm text-muted-foreground">
-                {emisRemaining === 0 ? "Fully paid" : "months left"}
-              </span>
+              {canPay && (
+                <Button variant="outline" size="sm" disabled={isPending} onClick={recordInstallment}>
+                  <Minus />
+                  Record installment paid ({money(installment, vehicle.branch_id)})
+                </Button>
+              )}
+              {compareDecimals(remaining, "0") !== 1 && (
+                <span className="text-sm text-muted-foreground">Fully paid</span>
+              )}
             </div>
           )}
         </div>

@@ -17,7 +17,12 @@ import type { Vehicle, VehicleCreate, VehicleUpdate } from '@/src/types/vehicle'
  * `buildVehiclePatch` maps an emptied input back to an explicit `null`.
  */
 export interface VehicleFormValues {
-  vehicle_type_id: string;
+  /**
+   * The vehicle type as typed: an existing type's name, or a new one, which
+   * the server adds to the shared list.
+   */
+  vehicle_type_name: string;
+  /** The vehicle number. */
   registration_number: string;
   /** ROOT_ADMIN only — collected on register, never sent on update. */
   branch_id?: string;
@@ -25,25 +30,69 @@ export interface VehicleFormValues {
   model: string;
   purchase_date: string;
   /** Decimal-as-string, kept verbatim so the exact value round-trips. */
-  emi_per_month: string;
-  emis_remaining: string;
+  monthly_installment: string;
+  /** Outstanding loan amount, decimal-as-string. */
+  loan_remaining: string;
   last_inspection_date: string;
+  iu_label_no: string;
+  road_tax_expiry: string;
+  insurer: string;
+  insurance_policy_no: string;
+  insurance_expiry: string;
+  season_parking: boolean;
+  season_parking_location: string;
+  season_parking_start: string;
+  season_parking_end: string;
   notes: string;
   is_active: boolean;
 }
 
+/** Optional text, date and money fields: blank means "not set". */
+const OPTIONAL_FIELDS = [
+  'make',
+  'model',
+  'purchase_date',
+  'monthly_installment',
+  'loan_remaining',
+  'last_inspection_date',
+  'iu_label_no',
+  'road_tax_expiry',
+  'insurer',
+  'insurance_policy_no',
+  'insurance_expiry',
+  'notes',
+] as const;
+
+/** Only kept while the vehicle has season parking. */
+const SEASON_PARKING_FIELDS = [
+  'season_parking_location',
+  'season_parking_start',
+  'season_parking_end',
+] as const;
+
+type OptionalField = (typeof OPTIONAL_FIELDS)[number] | (typeof SEASON_PARKING_FIELDS)[number];
+
 /** Blank form values for the register form. */
 export function emptyVehicleFormValues(): VehicleFormValues {
   return {
-    vehicle_type_id: '',
+    vehicle_type_name: '',
     registration_number: '',
     branch_id: '',
     make: '',
     model: '',
     purchase_date: '',
-    emi_per_month: '',
-    emis_remaining: '',
+    monthly_installment: '',
+    loan_remaining: '',
     last_inspection_date: '',
+    iu_label_no: '',
+    road_tax_expiry: '',
+    insurer: '',
+    insurance_policy_no: '',
+    insurance_expiry: '',
+    season_parking: false,
+    season_parking_location: '',
+    season_parking_start: '',
+    season_parking_end: '',
     notes: '',
     is_active: true,
   };
@@ -54,24 +103,29 @@ function toFormValue(value: string | number | null): string {
   return value === null ? '' : String(value);
 }
 
+/** Type names compare the way the server stores them: trimmed, single-spaced, lower-case. */
+export function normalizeTypeName(name: string): string {
+  return name.split(/\s+/).filter(Boolean).join(' ').toLowerCase();
+}
+
 /**
- * Seed form values from a loaded vehicle. Values are copied verbatim (including
- * `emi_per_month`'s decimal string) so an untouched field compares equal to the
- * stored one and stays out of the patch body.
+ * Seed form values from a loaded vehicle and its type's name. Values are
+ * copied verbatim (including decimal strings) so an untouched field compares
+ * equal to the stored one and stays out of the patch body.
  */
-export function vehicleToFormValues(vehicle: Vehicle): VehicleFormValues {
-  return {
-    vehicle_type_id: vehicle.vehicle_type_id,
+export function vehicleToFormValues(vehicle: Vehicle, typeName: string): VehicleFormValues {
+  const values = {
+    ...emptyVehicleFormValues(),
+    vehicle_type_name: typeName,
     registration_number: vehicle.registration_number,
-    make: toFormValue(vehicle.make),
-    model: toFormValue(vehicle.model),
-    purchase_date: toFormValue(vehicle.purchase_date),
-    emi_per_month: toFormValue(vehicle.emi_per_month),
-    emis_remaining: toFormValue(vehicle.emis_remaining),
-    last_inspection_date: toFormValue(vehicle.last_inspection_date),
-    notes: toFormValue(vehicle.notes),
+    season_parking: vehicle.season_parking,
     is_active: vehicle.is_active,
   };
+  delete values.branch_id;
+  for (const field of [...OPTIONAL_FIELDS, ...SEASON_PARKING_FIELDS]) {
+    values[field] = toFormValue(vehicle[field]);
+  }
+  return values;
 }
 
 /**
@@ -84,33 +138,22 @@ export function buildVehicleCreate(
   options: { includeBranchId: boolean }
 ): VehicleCreate {
   const body: VehicleCreate = {
-    vehicle_type_id: values.vehicle_type_id,
+    vehicle_type_name: values.vehicle_type_name.trim(),
     registration_number: values.registration_number.trim(),
+    season_parking: values.season_parking,
   };
 
   if (options.includeBranchId && values.branch_id) {
     body.branch_id = values.branch_id;
   }
 
-  const make = values.make.trim();
-  if (make) body.make = make;
-
-  const model = values.model.trim();
-  if (model) body.model = model;
-
-  if (values.purchase_date) body.purchase_date = values.purchase_date;
-
-  const emi = values.emi_per_month.trim();
-  if (emi) body.emi_per_month = emi;
-
-  const emisRemaining = values.emis_remaining.trim();
-  if (emisRemaining) body.emis_remaining = Number(emisRemaining);
-
-  if (values.last_inspection_date) body.last_inspection_date = values.last_inspection_date;
-
-  const notes = values.notes.trim();
-  if (notes) body.notes = notes;
-
+  const optional: readonly OptionalField[] = values.season_parking
+    ? [...OPTIONAL_FIELDS, ...SEASON_PARKING_FIELDS]
+    : OPTIONAL_FIELDS;
+  for (const field of optional) {
+    const value = values[field].trim();
+    if (value) body[field] = value;
+  }
   return body;
 }
 
@@ -120,21 +163,25 @@ export function buildVehicleCreate(
  *
  * - unchanged field -> key omitted, so the server keeps the stored value;
  * - cleared optional field -> key sent as `null`, so the server clears it;
- * - `vehicle_type_id` / `registration_number` -> sent only when non-blank and
- *   actually different (never `null`, which the API rejects with 422);
- * - `is_active` -> sent only when toggled (never `null`).
+ * - vehicle type -> sent by name only when it names a different type;
+ * - `registration_number` -> sent only when non-blank and actually different
+ *   (never `null`, which the API rejects with 422);
+ * - `season_parking` / `is_active` -> sent only when toggled. Turning season
+ *   parking off lets the server clear its location and dates.
  *
  * An empty result means there is nothing to save.
  */
 export function buildVehiclePatch(
   vehicle: Vehicle,
-  values: VehicleFormValues
+  values: VehicleFormValues,
+  currentTypeName: string
 ): VehicleUpdate {
   const patch: VehicleUpdate = {};
 
   // --- Required fields: change-only, never null. ---
-  if (values.vehicle_type_id && values.vehicle_type_id !== vehicle.vehicle_type_id) {
-    patch.vehicle_type_id = values.vehicle_type_id;
+  const typeName = values.vehicle_type_name.trim();
+  if (typeName && normalizeTypeName(typeName) !== normalizeTypeName(currentTypeName)) {
+    patch.vehicle_type_name = typeName;
   }
 
   const registration = values.registration_number.trim();
@@ -147,29 +194,21 @@ export function buildVehiclePatch(
     patch.registration_number = registration;
   }
 
-  // --- Nullable text fields: "" means "clear it". ---
-  const nullableText = [
-    ['make', values.make.trim(), vehicle.make],
-    ['model', values.model.trim(), vehicle.model],
-    ['purchase_date', values.purchase_date.trim(), vehicle.purchase_date],
-    ['emi_per_month', values.emi_per_month.trim(), vehicle.emi_per_month],
-    ['last_inspection_date', values.last_inspection_date.trim(), vehicle.last_inspection_date],
-    ['notes', values.notes.trim(), vehicle.notes],
-  ] as const;
-
-  for (const [field, next, current] of nullableText) {
-    if (next !== (current ?? '')) {
+  // --- Nullable fields: "" means "clear it". ---
+  const optional: readonly OptionalField[] = values.season_parking
+    ? [...OPTIONAL_FIELDS, ...SEASON_PARKING_FIELDS]
+    : OPTIONAL_FIELDS;
+  for (const field of optional) {
+    const next = values[field].trim();
+    if (next !== (vehicle[field] ?? '')) {
       patch[field] = next === '' ? null : next;
     }
   }
 
-  // --- Nullable integer field. ---
-  const emisRemaining = values.emis_remaining.trim();
-  if (emisRemaining !== toFormValue(vehicle.emis_remaining)) {
-    patch.emis_remaining = emisRemaining === '' ? null : Number(emisRemaining);
+  // --- Toggles: change-only, never null. ---
+  if (values.season_parking !== vehicle.season_parking) {
+    patch.season_parking = values.season_parking;
   }
-
-  // --- Status: change-only, never null. ---
   if (values.is_active !== vehicle.is_active) {
     patch.is_active = values.is_active;
   }

@@ -5,6 +5,7 @@
 // exclusively through the React Query hooks in `src/hooks/`.
 
 import { apiClient } from "./client";
+import type { CurrencyCode } from "@/src/lib/currency";
 import { API_ENDPOINTS } from "./endpoints";
 import type {
   Admin,
@@ -36,6 +37,9 @@ export const branchesApi = {
     apiClient.post<Branch>(API_ENDPOINTS.BRANCHES.ROOT, data),
   update: (id: string, data: BranchUpdate) =>
     apiClient.patch<Branch>(API_ENDPOINTS.BRANCHES.byId(id), data),
+  /** Any admin of the branch (or root) may change its currency. */
+  setCurrency: (id: string, currency: CurrencyCode) =>
+    apiClient.put<Branch>(API_ENDPOINTS.BRANCHES.currency(id), { currency }),
 };
 
 /* ------------------------------ Admins ------------------------------------ */

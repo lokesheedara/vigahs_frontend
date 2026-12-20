@@ -5,6 +5,7 @@ import { useAuth } from "@/src/hooks/use-auth"
 import { useBranchControls } from "@/src/hooks/use-branch-controls"
 import { useBranch } from "@/src/hooks/use-branches"
 import { useEmployees } from "@/src/hooks/use-employees"
+import { useCurrency } from "@/src/hooks/use-currency"
 import { formatMoney } from "@/src/lib/format"
 import { ActivityPanel } from "@/components/dashboard/overview/activity-panel"
 import { BridgeHero } from "@/components/dashboard/overview/bridge-hero"
@@ -33,6 +34,7 @@ export function AdminDashboard({ branchId }: AdminDashboardProps) {
   const { user } = useAuth()
   const { scope, queryBranchId } = useBranchControls()
   const data = useOverviewData()
+  const { scopeCurrency } = useCurrency()
   const employeesQuery = useEmployees({ branch_id: queryBranchId })
   const branchName = useBranch(branchId).data?.name
   const { counts, activeEmployees, cash } = data.modules
@@ -72,9 +74,9 @@ export function AdminDashboard({ branchId }: AdminDashboardProps) {
           {
             label: "Cash on hand",
             value: onHand,
-            format: formatHeroMoney,
-            srLabel: cash.onHand ? formatMoney(cash.onHand) : undefined,
-            detail: cash.onHand ? formatMoney(cash.onHand) : undefined,
+            format: (value: number) => formatHeroMoney(value, scopeCurrency),
+            srLabel: cash.onHand ? formatMoney(cash.onHand, scopeCurrency) : undefined,
+            detail: cash.onHand ? formatMoney(cash.onHand, scopeCurrency) : undefined,
             href: "/petty-cash",
           },
         ]}

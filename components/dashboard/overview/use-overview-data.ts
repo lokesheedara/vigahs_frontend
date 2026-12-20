@@ -5,7 +5,8 @@ import { useWatchScans } from "@/components/dashboard/use-watch-scans"
 import { useBranchControls } from "@/src/hooks/use-branch-controls"
 import { useInvoices } from "@/src/hooks/use-invoices"
 import { usePettyCashBalance, usePettyCashEntries } from "@/src/hooks/use-petty-cash"
-import { formatSgd } from "@/src/lib/format"
+import { DEFAULT_CURRENCY } from "@/src/lib/currency"
+import { formatWithSymbol } from "@/src/lib/format"
 import type { WatchState } from "./bridge-hero"
 
 const RECENT = { page: 1, page_size: 7 } as const
@@ -37,17 +38,37 @@ export function useOverviewData() {
   return { today, modules, vehicles, inventory, balances, cashEntries, invoices, watch, fleetAttention, stockAttention }
 }
 
-const moneyShort = new Intl.NumberFormat("en-SG", { style: "currency", currency: "SGD", maximumFractionDigits: 0 })
-const moneyCompact = new Intl.NumberFormat("en-SG", {
-  style: "currency",
-  currency: "SGD",
-  notation: "compact",
-  maximumFractionDigits: 1,
-})
+const heroFormatters = new Map<string, { short: Intl.NumberFormat; compact: Intl.NumberFormat }>()
 
-/** Hero-sized money: whole dollars, compacted (S$1.2M) once it gets long. */
-export function formatHeroMoney(value: number): string {
-  return formatSgd(Math.abs(value) >= 100_000 ? moneyCompact : moneyShort, value)
+function heroFormatter(currency: string) {
+  let pair = heroFormatters.get(currency)
+  if (!pair) {
+    pair = {
+      short: new Intl.NumberFormat("en-SG", { style: "currency", currency, maximumFractionDigits: 0 }),
+      compact: new Intl.NumberFormat("en-SG", {
+        style: "currency",
+        currency,
+        notation: "compact",
+        maximumFractionDigits: 1,
+      }),
+    }
+    heroFormatters.set(currency, pair)
+  }
+  return pair
+}
+
+const plainShort = new Intl.NumberFormat("en-SG", { maximumFractionDigits: 0 })
+const plainCompact = new Intl.NumberFormat("en-SG", { notation: "compact", maximumFractionDigits: 1 })
+
+/**
+ * Hero-sized money: whole units, compacted (S$1.2M) once it gets long. A
+ * `null` currency (branches in different currencies) shows the bare number.
+ */
+export function formatHeroMoney(value: number, currency: string | null = DEFAULT_CURRENCY): string {
+  const compact = Math.abs(value) >= 100_000
+  if (currency === null) return (compact ? plainCompact : plainShort).format(value)
+  const { short, compact: compactFormatter } = heroFormatter(currency)
+  return formatWithSymbol(compact ? compactFormatter : short, value, currency)
 }
 
 /** "3 need a look" / "All in date", or nothing while unknown. */

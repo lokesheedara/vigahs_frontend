@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/table"
 import { DocumentCell, type DocumentActions } from "@/components/invoices/register/document-cell"
 import { compareDecimals } from "@/src/lib/decimal"
+import { useCurrency } from "@/src/hooks/use-currency"
 import { formatMoney } from "@/src/lib/format"
 import { formatInvoiceDate } from "@/src/lib/invoices/format"
 import type { InvoiceEntry, InvoiceRegisterTotals } from "@/src/types/invoice-entry"
@@ -48,11 +49,11 @@ interface RegisterTableProps extends DocumentActions {
 const TOTAL_CELL = "px-4 py-3.5 text-[0.9375rem] font-medium"
 
 /** A zero credit note reads as a dash, like a ledger. */
-function CreditNoteValue({ value }: { value: string }) {
+function CreditNoteValue({ value, currency }: { value: string; currency: string | null }) {
   if (compareDecimals(value, "0") === 0) {
     return <span className="text-muted-foreground/60">—</span>
   }
-  return <span className="text-caution">{formatMoney(value)}</span>
+  return <span className="text-caution">{formatMoney(value, currency)}</span>
 }
 
 interface RegisterRowProps extends DocumentActions {
@@ -73,6 +74,7 @@ function RegisterRow({
   onDelete,
   ...documentActions
 }: RegisterRowProps) {
+  const currency = useCurrency().currencyOf(entry.branch_id)
   return (
     <TableRow className="group">
       <TableCell className="text-muted-foreground">{formatInvoiceDate(entry.invoice_date)}</TableCell>
@@ -85,12 +87,12 @@ function RegisterRow({
       {showBranch && (
         <TableCell className="text-muted-foreground">{branchName(entry.branch_id) ?? "—"}</TableCell>
       )}
-      <TableCell className={MONEY_CELL}>{formatMoney(entry.amount)}</TableCell>
+      <TableCell className={MONEY_CELL}>{formatMoney(entry.amount, currency)}</TableCell>
       <TableCell className={MONEY_CELL}>
-        <CreditNoteValue value={entry.credit_note} />
+        <CreditNoteValue value={entry.credit_note} currency={currency} />
       </TableCell>
       <TableCell className={cn(MONEY_CELL, "font-medium text-foreground")}>
-        {formatMoney(entry.settlement_amount)}
+        {formatMoney(entry.settlement_amount, currency)}
       </TableCell>
       <TableCell className="text-center">
         <DocumentCell entry={entry} isDownloading={isDownloading} {...documentActions} />
@@ -178,6 +180,7 @@ function TotalsFooter({
   totals: InvoiceRegisterTotals
   labelSpan: number
 }) {
+  const currency = useCurrency().scopeCurrency
   return (
     <tfoot className="sticky bottom-0 z-10 bg-hull-raised">
       <tr>
@@ -188,13 +191,13 @@ function TotalsFooter({
           </span>
         </th>
         <td className={cn(MONEY_CELL, TOTAL_CELL, "text-sea")}>
-          {formatMoney(totals.amount)}
+          {formatMoney(totals.amount, currency)}
         </td>
         <td className={cn(MONEY_CELL, TOTAL_CELL, "text-caution")}>
-          {formatMoney(totals.credit_note)}
+          {formatMoney(totals.credit_note, currency)}
         </td>
         <td className={cn(MONEY_CELL, TOTAL_CELL, "text-foreground")}>
-          {formatMoney(totals.settlement)}
+          {formatMoney(totals.settlement, currency)}
         </td>
         <td colSpan={2} />
       </tr>

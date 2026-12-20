@@ -25,17 +25,27 @@ describe('VehicleQuickActions', () => {
     patchBody = null
   })
 
-  it('decrements EMIs remaining with a single-field patch', async () => {
+  it('takes one installment off the loan with a single-field patch', async () => {
     mockPatchOk()
     renderWithQuery(<VehicleQuickActions vehicle={VEHICLE_FULL} />)
 
-    expect(screen.getByText('18')).toBeInTheDocument()
+    expect(screen.getByText('S$81,009.00')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Record one EMI paid' }))
+    fireEvent.click(screen.getByRole('button', { name: /Record installment paid/ }))
 
     await waitFor(() => expect(patchBody).not.toBeNull())
-    // Nothing but the counter — every other stored field is left untouched.
-    expect(patchBody).toEqual({ emis_remaining: 17 })
+    // Nothing but the balance — every other stored field is left untouched.
+    expect(patchBody).toEqual({ loan_remaining: '76508.50' })
+  })
+
+  it('never takes the loan below zero on the last installment', async () => {
+    mockPatchOk()
+    renderWithQuery(<VehicleQuickActions vehicle={{ ...VEHICLE_FULL, loan_remaining: '1000.00' }} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /Record installment paid/ }))
+
+    await waitFor(() => expect(patchBody).not.toBeNull())
+    expect(patchBody).toEqual({ loan_remaining: '0.00' })
   })
 
   it('logs an inspection with a single-field patch', async () => {
@@ -51,21 +61,21 @@ describe('VehicleQuickActions', () => {
     expect(patchBody).toEqual({ last_inspection_date: '2026-08-04' })
   })
 
-  it('cannot take EMIs remaining below zero', async () => {
+  it('offers no installment once the loan is paid off', async () => {
     renderWithQuery(
-      <VehicleQuickActions vehicle={{ ...VEHICLE_FULL, emis_remaining: 0 }} />,
+      <VehicleQuickActions vehicle={{ ...VEHICLE_FULL, loan_remaining: '0.00' }} />,
     )
 
-    expect(screen.getByRole('button', { name: 'Record one EMI paid' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /Record installment paid/ })).not.toBeInTheDocument()
     expect(screen.getByText('Fully paid')).toBeInTheDocument()
   })
 
-  it('explains when a vehicle has no EMI schedule at all', () => {
+  it('explains when a vehicle has no loan recorded at all', () => {
     renderWithQuery(<VehicleQuickActions vehicle={VEHICLE_SPARSE} />)
 
     expect(screen.getByText(/Not tracked for this vehicle/)).toBeInTheDocument()
     expect(
-      screen.queryByRole('button', { name: 'Record one EMI paid' }),
+      screen.queryByRole('button', { name: /Record installment paid/ }),
     ).not.toBeInTheDocument()
     expect(screen.getByText(/Last logged: never/)).toBeInTheDocument()
   })
@@ -78,12 +88,12 @@ describe('VehicleQuickActions', () => {
     )
     renderWithQuery(<VehicleQuickActions vehicle={VEHICLE_FULL} />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Record one EMI paid' }))
+    fireEvent.click(screen.getByRole('button', { name: /Record installment paid/ }))
 
-    // The count comes from the server's record, never from an optimistic guess.
+    // The balance comes from the server's record, never from an optimistic guess.
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Record one EMI paid' })).toBeEnabled(),
+      expect(screen.getByRole('button', { name: /Record installment paid/ })).toBeEnabled(),
     )
-    expect(screen.getByText('18')).toBeInTheDocument()
+    expect(screen.getByText('S$81,009.00')).toBeInTheDocument()
   })
 })

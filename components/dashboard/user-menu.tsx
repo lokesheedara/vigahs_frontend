@@ -1,6 +1,9 @@
 "use client"
 
-import { ChevronDownIcon, LogOutIcon } from "lucide-react"
+import * as React from "react"
+import { ChevronDownIcon, CoinsIcon, LogOutIcon } from "lucide-react"
+
+import { BranchCurrencyDialog } from "@/components/branches/branch-currency-dialog"
 
 import {
   DropdownMenu,
@@ -12,22 +15,26 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Spinner } from "@/components/ui/spinner"
 import { useAuth } from "@/src/hooks/use-auth"
-import { roleLabel } from "@/src/lib/auth/roles"
+import { isRootAdmin, roleLabel } from "@/src/lib/auth/roles"
 import { initials } from "@/src/lib/format"
 
 const AVATAR_FALLBACK = "bg-sea/12 font-medium text-sea"
 
 /**
  * Avatar block at the right of the top bar: avatar, name and role with a
- * chevron, opening the account menu (who you are, sign out).
+ * chevron, opening the account menu (who you are, branch currency for a
+ * branch admin, sign out).
  */
 export function UserMenu() {
   const { user, logout, isLoggingOut } = useAuth()
+  const [currencyOpen, setCurrencyOpen] = React.useState(false)
 
   if (!user) return null
   const role = roleLabel(user.role)
+  const ownBranchId = !isRootAdmin(user) ? user.branch_id : null
 
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger
         className="group flex h-11 items-center gap-2.5 rounded-full pr-1 pl-1 outline-none transition-colors hover:bg-overlay/[0.04] focus-visible:ring-4 focus-visible:ring-ring/25 data-popup-open:bg-overlay/[0.04] motion-reduce:transition-none sm:pr-3"
@@ -59,6 +66,12 @@ export function UserMenu() {
           <span className="inline-flex rounded-full bg-sea/10 px-2.5 py-0.5 text-xs font-medium text-sea">{role}</span>
         </div>
         <DropdownMenuSeparator />
+        {ownBranchId && (
+          <DropdownMenuItem onClick={() => setCurrencyOpen(true)}>
+            <CoinsIcon />
+            Branch currency…
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           variant="destructive"
           disabled={isLoggingOut}
@@ -72,5 +85,9 @@ export function UserMenu() {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+    {ownBranchId && (
+      <BranchCurrencyDialog branchId={ownBranchId} open={currencyOpen} onOpenChange={setCurrencyOpen} />
+    )}
+    </>
   )
 }

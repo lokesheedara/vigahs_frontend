@@ -22,7 +22,7 @@ const handlers = [
   http.get(`${API_BASE}/branches/:id`, ({ params }) =>
     HttpResponse.json(BRANCHES.find((b) => b.id === params.id)),
   ),
-  http.get(`${API_BASE}/employees/`, () => HttpResponse.json([])),
+  http.get(`${API_BASE}/employees`, () => HttpResponse.json([])),
   http.get(`${API_BASE}/petty-cash/balance`, () => HttpResponse.json(BALANCES)),
 ]
 

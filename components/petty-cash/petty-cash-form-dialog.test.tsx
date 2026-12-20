@@ -241,7 +241,7 @@ describe('PettyCashFormDialog', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
       expect(
-        await screen.findByText('category: String should have at most 60 characters'),
+        await screen.findByText('Category must be 60 characters or fewer'),
       ).toBeInTheDocument()
       expect(screen.queryByText(/\[object Object\]/)).not.toBeInTheDocument()
     })

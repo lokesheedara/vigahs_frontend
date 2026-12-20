@@ -252,7 +252,7 @@ describe('InventoryFormDialog', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
       expect(
-        await screen.findByText('quantity: Input should be greater than or equal to 0'),
+        await screen.findByText("Quantity can't be negative"),
       ).toBeInTheDocument()
       expect(screen.queryByText(/\[object Object\]/)).not.toBeInTheDocument()
     })

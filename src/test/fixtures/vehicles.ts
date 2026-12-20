@@ -31,7 +31,7 @@ export const RETIRED_TYPE: VehicleType = {
 /**
  * A fully populated vehicle. Every nullable field carries a value so a patch test
  * can prove that untouched fields are left out of the body instead of being
- * nulled — `emi_per_month` is a decimal *string*, exactly as the API sends it.
+ * nulled — money fields are decimal *strings*, exactly as the API sends them.
  */
 export const VEHICLE_FULL: Vehicle = {
   id: 'vehicle-1',
@@ -41,9 +41,18 @@ export const VEHICLE_FULL: Vehicle = {
   make: 'Honda',
   model: 'Activa',
   purchase_date: '2025-01-15',
-  emi_per_month: '4500.50',
-  emis_remaining: 18,
+  monthly_installment: '4500.50',
+  loan_remaining: '81009.00',
   last_inspection_date: '2026-06-01',
+  iu_label_no: 'IU-1234567',
+  road_tax_expiry: '2027-03-01',
+  insurer: 'NTUC Income',
+  insurance_policy_no: 'POL-778',
+  insurance_expiry: '2027-02-01',
+  season_parking: true,
+  season_parking_location: 'Blk 5 carpark',
+  season_parking_start: '2026-01-01',
+  season_parking_end: '2026-12-31',
   notes: 'Serviced at 10,000 km',
   is_active: true,
   created_at: '2026-08-04T22:01:10.367997+05:30',
@@ -59,9 +68,18 @@ export const VEHICLE_SPARSE: Vehicle = {
   make: null,
   model: null,
   purchase_date: null,
-  emi_per_month: null,
-  emis_remaining: null,
+  monthly_installment: null,
+  loan_remaining: null,
   last_inspection_date: null,
+  iu_label_no: null,
+  road_tax_expiry: null,
+  insurer: null,
+  insurance_policy_no: null,
+  insurance_expiry: null,
+  season_parking: false,
+  season_parking_location: null,
+  season_parking_start: null,
+  season_parking_end: null,
   notes: null,
   is_active: false,
   created_at: '2026-08-03T09:15:00+05:30',

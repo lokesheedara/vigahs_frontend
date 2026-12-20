@@ -1,5 +1,8 @@
 "use client";
 
+import { courseLabel } from "@/components/employees/crew-columns";
+import { EmployeePhoto } from "@/components/employees/employee-photo";
+import { AttachmentsEditor } from "@/components/shared/attachments-editor";
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -113,16 +116,24 @@ export default function EmployeeDetailPage() {
 
       <EmployeeProfilePanels employee={employee} today={today} />
 
+      <GlassPanel title="Documents">
+        <AttachmentsEditor
+          owner="employees"
+          ownerId={employee.id}
+          courseOptions={employee.trainings.map((training) => {
+            const label = courseLabel(training.course);
+            return { value: label, label };
+          })}
+          idPrefix="employee-documents"
+        />
+      </GlassPanel>
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Left: profile + balance */}
         <div className="space-y-6">
           <GlassPanel>
             <div className="flex flex-col items-center gap-3 py-2 text-center">
-              <Avatar className="size-16">
-                <AvatarFallback className="bg-sea/10 text-lg text-sea">
-                  {initials(employee.full_name)}
-                </AvatarFallback>
-              </Avatar>
+              <EmployeePhoto employee={employee} />
               <div>
                 <p className="font-heading text-lg font-medium">{employee.full_name}</p>
                 {employee.email && (
@@ -135,7 +146,7 @@ export default function EmployeeDetailPage() {
               </div>
               <dl className="w-full space-y-2 text-sm">
                 <div className="flex items-center justify-between">
-                  <dt className="text-muted-foreground">Joined</dt>
+                  <dt className="text-muted-foreground">Added</dt>
                   <dd className="font-medium">{formatDate(employee.joining_date)}</dd>
                 </div>
                 <div className="flex items-center justify-between">

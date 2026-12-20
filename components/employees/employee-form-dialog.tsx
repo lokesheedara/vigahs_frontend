@@ -17,9 +17,17 @@ import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import {
   PassSections,
+  PaySection,
   PersonalSection,
   TrainingSection,
 } from "@/components/employees/employee-form-sections"
+import { courseLabel } from "@/components/employees/crew-columns"
+import {
+  AttachmentsEditor,
+  useUploadPendingAttachments,
+  type PendingAttachment,
+} from "@/components/shared/attachments-editor"
+import { useCurrency } from "@/src/hooks/use-currency"
 import {
   emptyEmployeeFormValues,
   employeeFormSchema,
@@ -52,7 +60,6 @@ function createBody(values: EmployeeFormValues) {
     ...toProfilePayload(values),
     full_name: values.full_name,
     branch_id: values.branch_id,
-    joining_date: values.joining_date || null,
   }
 }
 
@@ -61,14 +68,13 @@ function updateBody(values: EmployeeFormValues) {
     ...toProfilePayload(values),
     full_name: values.full_name,
     is_active: values.is_active,
-    // The backend does not accept clearing the joining date.
-    ...(values.joining_date ? { joining_date: values.joining_date } : {}),
   }
 }
 
 /**
- * Add an employee, or edit an existing one, with the whole crew-register record
- * in four sections: Personal, Work pass & ID, Safety cards and Training.
+ * Add an employee, or edit an existing one, with the whole crew-register record:
+ * personal details, work pass, passport, safety cards, pay, training and
+ * documents (passport copy, work permit, contract, salary vouchers, photo...).
  * The branch is fixed once an employee exists, so it is only offered when adding.
  */
 export function EmployeeFormDialog({
@@ -82,7 +88,10 @@ export function EmployeeFormDialog({
   const isEdit = Boolean(employee)
   const createEmployee = useCreateEmployee()
   const updateEmployee = useUpdateEmployee(employee?.id ?? "")
-  const isPending = createEmployee.isPending || updateEmployee.isPending
+  const [pending, setPending] = React.useState<PendingAttachment[]>([])
+  const [uploading, setUploading] = React.useState(false)
+  const uploadPending = useUploadPendingAttachments("employees")
+  const isPending = createEmployee.isPending || updateEmployee.isPending || uploading
   const showBranchSelect = !isEdit && !lockedBranchId
 
   const {
@@ -91,6 +100,7 @@ export function EmployeeFormDialog({
     reset,
     control,
     setError,
+    watch,
     formState: { errors },
   } = useForm<EmployeeFormValues>({
     resolver: zodResolver(employeeFormSchema),
@@ -100,7 +110,22 @@ export function EmployeeFormDialog({
   React.useEffect(() => {
     if (!open) return
     reset(employee ? employeeToFormValues(employee) : emptyEmployeeFormValues(lockedBranchId))
+    setPending([])
   }, [open, employee, lockedBranchId, reset])
+
+  const { currencyOf } = useCurrency()
+  const currency = currencyOf(watch("branch_id") || employee?.branch_id)
+  const trainings = watch("trainings")
+  const courseOptions = React.useMemo(
+    () =>
+      trainings
+        .filter((training) => training.course.trim())
+        .map((training) => {
+          const label = courseLabel(training.course.trim())
+          return { value: label, label }
+        }),
+    [trainings],
+  )
 
   const branchOptions = React.useMemo(
     () => (branches ?? []).filter((b) => b.is_active).map((b) => ({ label: b.name, value: b.id })),
@@ -117,7 +142,18 @@ export function EmployeeFormDialog({
       if (employee) {
         await updateEmployee.mutateAsync(updateBody(values))
       } else {
-        await createEmployee.mutateAsync(createBody(values))
+        const created = await createEmployee.mutateAsync(createBody(values))
+        if (pending.length) {
+          setUploading(true)
+          const failed = await uploadPending(created.id, pending).finally(() => setUploading(false))
+          if (failed.length) {
+            toast.error(
+              `${created.full_name} was added, but ${failed.join(", ")} could not be attached. Attach ${failed.length === 1 ? "it" : "them"} again from the employee's page.`,
+            )
+            onOpenChange(false)
+            return
+          }
+        }
       }
       toast.success(isEdit ? "Employee updated" : "Employee added")
       onOpenChange(false)
@@ -151,7 +187,22 @@ export function EmployeeFormDialog({
             nationalitySuggestions={suggestions}
           />
           <PassSections {...shared} />
-          <TrainingSection control={control} disabled={isPending} />
+          <PaySection {...shared} currency={currency} />
+          <TrainingSection control={control} errors={errors} disabled={isPending} />
+          <fieldset className="space-y-3">
+            <legend className="mb-1 text-xs font-semibold tracking-wide text-sea uppercase">
+              Documents
+            </legend>
+            <AttachmentsEditor
+              owner="employees"
+              ownerId={employee?.id}
+              pending={pending}
+              onPendingChange={setPending}
+              courseOptions={courseOptions}
+              disabled={isPending}
+              idPrefix="emp-docs"
+            />
+          </fieldset>
 
           <DialogFooter className="sticky bottom-0 -mx-6 -mb-6 border-t border-border bg-popover px-6 py-4">
             <Button

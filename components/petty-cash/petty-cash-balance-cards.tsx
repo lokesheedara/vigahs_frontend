@@ -9,6 +9,7 @@ import { ErrorState } from "@/components/shared/data-states"
 import { KpiCard } from "@/components/shared/stat-card"
 import { plural } from "@/components/module-kit/kpi-value"
 import { PANEL_CLASS } from "@/components/module-kit/list-panel"
+import { useCurrency } from "@/src/hooks/use-currency"
 import { formatMoney } from "@/src/lib/format"
 import { isNegativeAmount, sumDecimalStrings } from "@/src/lib/petty-cash/format"
 import type { PettyCashBalance } from "@/src/types/petty-cash"
@@ -72,10 +73,12 @@ const HERO_ALARM =
  */
 function BalanceHero({
   totals,
+  currency,
   isLoading,
   hasDateWindow,
 }: {
   totals: Totals
+  currency: string | null
   isLoading: boolean
   hasDateWindow: boolean
 }) {
@@ -101,7 +104,7 @@ function BalanceHero({
       ) : (
         <div className="space-y-3">
           <p className="text-[2.5rem] leading-none font-normal tracking-tight tabular-nums">
-            {formatMoney(totals.balance)}
+            {formatMoney(totals.balance, currency)}
           </p>
           <div
             role="progressbar"
@@ -131,6 +134,7 @@ function BranchBreakdown({
   balances: readonly PettyCashBalance[]
   branchName?: (branchId: string) => string | undefined
 }) {
+  const { money } = useCurrency()
   return (
     <section className={PANEL_CLASS}>
       <h3 className="text-[0.9375rem] font-medium">By branch</h3>
@@ -143,7 +147,7 @@ function BranchBreakdown({
             <div className="min-w-0">
               <p className="truncate font-medium">{branchName?.(row.branch_id) ?? row.branch_id}</p>
               <p className="text-xs text-muted-foreground">
-                {formatMoney(row.total_credit)} in · {formatMoney(row.total_debit)} out ·{" "}
+                {money(row.total_credit, row.branch_id)} in · {money(row.total_debit, row.branch_id)} out ·{" "}
                 {plural(row.entry_count, "entry", "entries")}
               </p>
             </div>
@@ -153,7 +157,7 @@ function BranchBreakdown({
                 isNegativeAmount(row.balance) && "text-alarm",
               )}
             >
-              {formatMoney(row.balance)}
+              {money(row.balance, row.branch_id)}
             </p>
           </li>
         ))}
@@ -180,6 +184,8 @@ export function PettyCashBalanceCards({
   branchName,
 }: PettyCashBalanceCardsProps) {
   const totals = React.useMemo(() => sumBalances(balances ?? []), [balances])
+  const { sharedCurrency } = useCurrency()
+  const currency = sharedCurrency((balances ?? []).map((row) => row.branch_id))
 
   // A money figure must never be guessed at: a failed fetch shows the failure,
   // not an S$0.00 that reads as a real balance.
@@ -191,12 +197,12 @@ export function PettyCashBalanceCards({
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-[1.5fr_1fr_1fr]">
         <div className="md:col-span-2 xl:col-span-1">
-          <BalanceHero totals={totals} isLoading={isLoading} hasDateWindow={hasDateWindow} />
+          <BalanceHero totals={totals} currency={currency} isLoading={isLoading} hasDateWindow={hasDateWindow} />
         </div>
         <KpiCard
           label="Cash in"
           icon={ArrowDownLeft}
-          value={formatMoney(totals.credit)}
+          value={formatMoney(totals.credit, currency)}
           loading={isLoading}
           caption="Credits — float top-ups"
           tone="ok"
@@ -204,7 +210,7 @@ export function PettyCashBalanceCards({
         <KpiCard
           label="Cash out"
           icon={ArrowUpRight}
-          value={formatMoney(totals.debit)}
+          value={formatMoney(totals.debit, currency)}
           loading={isLoading}
           caption="Debits — recorded spends"
           tone="accent"

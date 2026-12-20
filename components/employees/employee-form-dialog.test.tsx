@@ -29,7 +29,7 @@ describe('EmployeeFormDialog', () => {
     postBody = null
     patchBody = null
     server.use(
-      http.post(`${API_BASE}/employees/`, async ({ request }) => {
+      http.post(`${API_BASE}/employees`, async ({ request }) => {
         postBody = (await request.json()) as Record<string, unknown>
         return HttpResponse.json({ ...ANKATHI, ...postBody }, { status: 201 })
       }),
@@ -44,9 +44,9 @@ describe('EmployeeFormDialog', () => {
     signOut()
   })
 
-  it('has the four sections', () => {
+  it('has every section', () => {
     renderDialog()
-    for (const title of ['Personal', 'Work pass & ID', 'Safety cards', 'Training']) {
+    for (const title of ['Personal', 'Work pass', 'Passport', 'Safety cards', 'Pay', 'Training', 'Documents']) {
       expect(screen.getByText(title)).toBeInTheDocument()
     }
     expect(screen.getByRole('checkbox', { name: 'WSQ (Rigger & Signal)' })).toBeInTheDocument()
@@ -75,7 +75,13 @@ describe('EmployeeFormDialog', () => {
     type('Nationality', 'malaysian')
     type('FIN no.', 'F7801867N')
     type('Passport expiry', '2027-05-28')
+    type('Date of application', '2026-11-02')
+    type('Rate per hour', '12.50')
     fireEvent.click(screen.getByRole('checkbox', { name: 'WAH (S)' }))
+    type('WAH (S) card no.', 'C-77')
+    type('WAH (S) expiry date', '2028-01-31')
+    fireEvent.click(screen.getByRole('button', { name: 'Add another course' }))
+    type('Course name', 'Confined Space')
     fireEvent.click(screen.getByRole('button', { name: 'Add employee' }))
 
     await waitFor(() => expect(postBody).not.toBeNull())
@@ -87,9 +93,15 @@ describe('EmployeeFormDialog', () => {
       fin_no: 'F7801867N',
       passport_expiry: '2027-05-28',
       handphone: null,
-      joining_date: null,
-      trainings: ['WAH_S'],
+      application_date: '2026-11-02',
+      hourly_rate: '12.50',
+      daily_rate: null,
+      trainings: [
+        { course: 'WAH_S', card_no: 'C-77', issue_date: null, expiry_date: '2028-01-31' },
+        { course: 'Confined Space', card_no: null, issue_date: null, expiry_date: null },
+      ],
     })
+    expect(postBody).not.toHaveProperty('joining_date')
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
   })
 

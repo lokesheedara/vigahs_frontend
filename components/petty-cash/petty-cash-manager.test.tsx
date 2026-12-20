@@ -226,7 +226,7 @@ describe('PettyCashManager', () => {
 
     renderWithQuery(<PettyCashManager />)
 
-    expect(await screen.findByText('Balance unavailable')).toBeInTheDocument()
+    expect(await screen.findByText('The server ran into a problem. Please try again shortly.')).toBeInTheDocument()
     // A wrong-looking zero balance is worse than no balance at all.
     expect(screen.queryByText('S$0.00')).not.toBeInTheDocument()
     expect(screen.queryByText('Cash on hand')).not.toBeInTheDocument()
@@ -244,7 +244,7 @@ describe('PettyCashManager', () => {
 
     renderWithQuery(<PettyCashManager />)
 
-    expect(await screen.findByText('Something broke')).toBeInTheDocument()
+    expect(await screen.findByText('The server ran into a problem. Please try again shortly.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })
 })

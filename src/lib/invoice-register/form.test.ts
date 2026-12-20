@@ -106,3 +106,47 @@ describe('request bodies', () => {
     ).toEqual({ credit_note: '0', vessel_name: 'MV Ocean Pride II', remarks: null });
   });
 });
+
+describe('Validus factoring fields', () => {
+  it('sends only the filled-in Validus fields on create', () => {
+    const body = buildInvoiceEntryCreate({
+      ...VALID,
+      validus_first_payment: '800',
+      validus_payment_date: '2026-05-10',
+      validus_disbursal_fee: ' 12.50 ',
+    });
+    expect(body).toMatchObject({
+      validus_first_payment: '800',
+      validus_payment_date: '2026-05-10',
+      validus_disbursal_fee: '12.50',
+    });
+    expect(body).not.toHaveProperty('validus_repaid_amount');
+    expect(body).not.toHaveProperty('final_amount_received');
+  });
+
+  it('rejects a malformed Validus amount', () => {
+    const errors = validateInvoiceEntryForm(
+      { ...VALID, final_amount_received: '10.999' },
+      { requireBranch: false },
+    );
+    expect(errors.final_amount_received).toMatch(/2 decimal places/);
+  });
+
+  it('patches changed Validus fields and clears emptied ones', () => {
+    const stored = {
+      ...LINKED_ENTRY,
+      validus_first_payment: '10000.00',
+      validus_payment_date: '2026-03-10',
+    };
+    const values = invoiceEntryToFormValues(stored);
+    expect(buildInvoiceEntryPatch(stored, values)).toEqual({});
+    expect(
+      buildInvoiceEntryPatch(stored, {
+        ...values,
+        validus_first_payment: '10000',
+        validus_payment_date: '',
+        final_amount_received: '9800.50',
+      }),
+    ).toEqual({ validus_payment_date: null, final_amount_received: '9800.50' });
+  });
+});

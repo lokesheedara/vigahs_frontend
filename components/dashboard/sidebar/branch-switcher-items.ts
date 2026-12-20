@@ -33,7 +33,7 @@ function countActiveStaff(employees: Employee[] | undefined): Map<string, number
 export function branchStatLine(branch: Branch, staff: number | undefined, cash: string | undefined): string {
   const stats: string[] = []
   if (staff !== undefined) stats.push(`${staff} staff`)
-  if (cash !== undefined) stats.push(`${formatMoney(cash)} float`)
+  if (cash !== undefined) stats.push(`${formatMoney(cash, branch.currency)} float`)
   const detail = stats.length > 0 ? stats.join(" · ") : branch.address
   return branch.is_active ? detail : `Inactive · ${detail}`
 }

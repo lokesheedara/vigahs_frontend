@@ -2,6 +2,8 @@
 //
 // Small, dependency-free formatting helpers shared across the dashboard.
 
+import { currencySymbol, DEFAULT_CURRENCY } from "@/src/lib/currency";
+
 /** Format an ISO date/date-time string as e.g. "5 Aug 2026". */
 export function formatDate(value: string | null | undefined): string {
   if (!value) return "—";
@@ -45,23 +47,45 @@ export function formatRelative(value: string | null | undefined): string {
   return formatDate(value);
 }
 
-/** Amounts are Singapore dollars, shown as "S$" so they never read as USD. */
-const SGD_SYMBOL = "S$";
-
 /**
- * Format with an SGD currency formatter, putting "S$" in place of the bare "$"
- * that `Intl` prints for SGD. Accepts the API's decimal strings as-is.
+ * Format with a currency formatter, putting the currency's own symbol (e.g.
+ * "S$", "RM") in place of the one `Intl` picks, which is a bare "$" for SGD.
+ * Accepts the API's decimal strings as-is.
  */
-export function formatSgd(formatter: Intl.NumberFormat, value: number | string): string {
-  return formatter
-    .formatToParts(value as unknown as number)
-    .map((part) => (part.type === "currency" ? SGD_SYMBOL : part.value))
-    .join("");
+export function formatWithSymbol(
+  formatter: Intl.NumberFormat,
+  value: number | string,
+  currency: string,
+): string {
+  const symbol = currencySymbol(currency);
+  return (
+    formatter
+      .formatToParts(value as unknown as number)
+      // `Intl` spaces some codes ("MYR 1.00"); the symbol carries its own spacing.
+      .map((part) =>
+        part.type === "currency" ? symbol : part.type === "literal" && !part.value.trim() ? "" : part.value,
+      )
+      .join("")
+  );
 }
 
-const moneyFormatter = new Intl.NumberFormat("en-SG", {
-  style: "currency",
-  currency: "SGD",
+const moneyFormatters = new Map<string, Intl.NumberFormat>();
+
+function moneyFormatter(currency: string): Intl.NumberFormat {
+  let formatter = moneyFormatters.get(currency);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat("en-SG", {
+      style: "currency",
+      currency,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    moneyFormatters.set(currency, formatter);
+  }
+  return formatter;
+}
+
+const plainAmount = new Intl.NumberFormat("en-SG", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
@@ -69,15 +93,23 @@ const moneyFormatter = new Intl.NumberFormat("en-SG", {
 /**
  * Format a money amount for display, e.g. "4500.50" -> "S$4,500.50".
  *
+ * `currency` is the ISO code of the branch the amount belongs to (SGD when
+ * omitted). Pass `null` for a sum across branches with different currencies:
+ * the number is shown without a symbol rather than with a wrong one.
+ *
  * Every money field in this API is a server-side Decimal and therefore arrives
  * as a *string*. It is handed to `Intl.NumberFormat` as-is: the formatter accepts
  * decimal strings and formats them exactly, with no float rounding in between.
  * Never parse the value into state that is later sent back to the API.
  */
-export function formatMoney(value: string | null | undefined): string {
+export function formatMoney(
+  value: string | null | undefined,
+  currency: string | null = DEFAULT_CURRENCY,
+): string {
   if (value === null || value === undefined || value.trim() === "") return "—";
   try {
-    return formatSgd(moneyFormatter, value);
+    if (currency === null) return plainAmount.format(value as unknown as number);
+    return formatWithSymbol(moneyFormatter(currency), value, currency);
   } catch {
     // Anything the formatter rejects is shown verbatim rather than swallowed.
     return value;
@@ -88,8 +120,11 @@ export function formatMoney(value: string | null | undefined): string {
  * Format a vehicle/inventory EMI instalment. Kept as its own name because that
  * is what the field means at the call sites; the formatting is plain money.
  */
-export function formatEmiAmount(value: string | null | undefined): string {
-  return formatMoney(value);
+export function formatEmiAmount(
+  value: string | null | undefined,
+  currency: string | null = DEFAULT_CURRENCY,
+): string {
+  return formatMoney(value, currency);
 }
 
 /** "Honda Activa", or a single value, or "—" when both are missing. */

@@ -5,6 +5,7 @@ import { useAdmins } from "@/src/hooks/use-admins"
 import { useAuth } from "@/src/hooks/use-auth"
 import { useBranches } from "@/src/hooks/use-branches"
 import { useEmployees } from "@/src/hooks/use-employees"
+import { useCurrency } from "@/src/hooks/use-currency"
 import { formatMoney } from "@/src/lib/format"
 import { ActivityPanel } from "@/components/dashboard/overview/activity-panel"
 import { BridgeHero } from "@/components/dashboard/overview/bridge-hero"
@@ -31,6 +32,7 @@ function isPartial(page: { total: number; items: unknown[] } | undefined): boole
 export function RootAdminDashboard() {
   const { user } = useAuth()
   const data = useOverviewData()
+  const { scopeCurrency } = useCurrency()
   const branchesQuery = useBranches()
   const adminsQuery = useAdmins()
   const employeesQuery = useEmployees()
@@ -86,9 +88,9 @@ export function RootAdminDashboard() {
           {
             label: "Cash on hand",
             value: onHand,
-            format: formatHeroMoney,
-            srLabel: cash.onHand ? formatMoney(cash.onHand) : undefined,
-            detail: cash.onHand ? `${formatMoney(cash.onHand)} in all` : undefined,
+            format: (value: number) => formatHeroMoney(value, scopeCurrency),
+            srLabel: cash.onHand ? formatMoney(cash.onHand, scopeCurrency) : undefined,
+            detail: cash.onHand ? `${formatMoney(cash.onHand, scopeCurrency)} in all` : undefined,
             href: "/petty-cash",
           },
         ]}

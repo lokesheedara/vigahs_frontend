@@ -28,7 +28,7 @@ import {
   useUploadPettyCashReceipt,
 } from "@/src/hooks/use-petty-cash"
 import { getApiErrorMessage, getApiErrorStatus } from "@/src/lib/api/errors"
-import { formatMoney } from "@/src/lib/format"
+import { useCurrency } from "@/src/hooks/use-currency"
 import {
   MAX_CATEGORY_LENGTH,
   MAX_DESCRIPTION_LENGTH,
@@ -253,8 +253,8 @@ export function PettyCashFormDialog({
       finishWithReceipt(
         created.id,
         created.entry_type === "CREDIT"
-          ? `${formatMoney(created.amount)} added to the float`
-          : `${formatMoney(created.amount)} recorded as spent`,
+          ? `${money(created.amount, created.branch_id)} added to the float`
+          : `${money(created.amount, created.branch_id)} recorded as spent`,
       )
     },
     onError: handleMutationError,
@@ -276,6 +276,8 @@ export function PettyCashFormDialog({
   )
 
   const entryType = watch("entry_type")
+  const watchedBranchId = watch("branch_id")
+  const { currencyOf, money } = useCurrency()
 
   const onSubmit = handleSubmit((values) => {
     setSubmitError(null)
@@ -354,7 +356,7 @@ export function PettyCashFormDialog({
               htmlFor="petty-cash-amount"
               error={errors.amount?.message}
               required
-              hint="SGD, e.g. 1250.50"
+              hint={`${currencyOf(watchedBranchId || entry?.branch_id) ?? "Amount"}, e.g. 1250.50`}
             >
               <Input
                 id="petty-cash-amount"

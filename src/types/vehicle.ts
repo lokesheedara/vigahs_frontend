@@ -15,7 +15,7 @@ export interface VehicleType {
   created_at: string;
 }
 
-/** Payload for POST /vehicle-types (ROOT_ADMIN only). */
+/** Payload for POST /vehicle-types (any admin). */
 export interface VehicleTypeCreate {
   /** 1–60 chars */
   name: string;
@@ -31,7 +31,7 @@ export interface VehicleTypeListParams {
 /**
  * A single vehicle record (VehicleOut).
  *
- * NOTE: `emi_per_month` is a server-side Decimal and therefore serialized as a
+ * NOTE: `monthly_installment` and `loan_remaining` are server-side Decimals and therefore serialized as a
  * JSON *string* (`"4500.50"`), not a number. Keep it a string end-to-end —
  * format it for display (see `formatEmiAmount`) instead of doing float math on
  * it, so the exact value round-trips back to the API untouched.
@@ -40,17 +40,34 @@ export interface Vehicle {
   id: string;
   branch_id: string;
   vehicle_type_id: string;
-  /** Normalized by the server: spaces/hyphens stripped, upper-cased. */
+  /**
+   * The vehicle number (labelled "Vehicle number"). Normalized by the server:
+   * spaces/hyphens stripped, upper-cased.
+   */
   registration_number: string;
   make: string | null;
   model: string | null;
   /** YYYY-MM-DD */
   purchase_date: string | null;
   /** Decimal-as-string, e.g. "4500.50" */
-  emi_per_month: string | null;
-  emis_remaining: number | null;
+  monthly_installment: string | null;
+  /** Outstanding loan amount, decimal-as-string. */
+  loan_remaining: string | null;
   /** YYYY-MM-DD */
   last_inspection_date: string | null;
+  iu_label_no: string | null;
+  /** YYYY-MM-DD */
+  road_tax_expiry: string | null;
+  insurer: string | null;
+  insurance_policy_no: string | null;
+  /** YYYY-MM-DD */
+  insurance_expiry: string | null;
+  season_parking: boolean;
+  season_parking_location: string | null;
+  /** YYYY-MM-DD */
+  season_parking_start: string | null;
+  /** YYYY-MM-DD */
+  season_parking_end: string | null;
   notes: string | null;
   is_active: boolean;
   /** ISO 8601 timestamp */
@@ -59,9 +76,14 @@ export interface Vehicle {
   updated_at: string;
 }
 
-/** Payload for POST /vehicles. Optional fields are omitted when blank. */
+/**
+ * Payload for POST /vehicles. Optional fields are omitted when blank. Give the
+ * type as `vehicle_type_id`, or as `vehicle_type_name` to pick a type by name
+ * (a new name adds it to the shared list) — exactly one of the two.
+ */
 export interface VehicleCreate {
-  vehicle_type_id: string;
+  vehicle_type_id?: string;
+  vehicle_type_name?: string;
   /** 1–32 chars; the server normalizes it. */
   registration_number: string;
   /** REQUIRED for ROOT_ADMIN, must be omitted for a branch ADMIN. */
@@ -71,11 +93,20 @@ export interface VehicleCreate {
   /** YYYY-MM-DD */
   purchase_date?: string;
   /** Decimal-as-string, >= 0, max 2 decimal places */
-  emi_per_month?: string;
-  /** integer >= 0 */
-  emis_remaining?: number;
+  monthly_installment?: string;
+  /** Decimal-as-string, >= 0, max 2 decimal places */
+  loan_remaining?: string;
   /** YYYY-MM-DD */
   last_inspection_date?: string;
+  iu_label_no?: string;
+  road_tax_expiry?: string;
+  insurer?: string;
+  insurance_policy_no?: string;
+  insurance_expiry?: string;
+  season_parking?: boolean;
+  season_parking_location?: string;
+  season_parking_start?: string;
+  season_parking_end?: string;
   /** max 500 chars */
   notes?: string;
 }
@@ -93,13 +124,24 @@ export interface VehicleCreate {
  */
 export interface VehicleUpdate {
   vehicle_type_id?: string;
+  /** Pick (or add) the type by name instead of id. */
+  vehicle_type_name?: string;
   registration_number?: string;
   make?: string | null;
   model?: string | null;
   purchase_date?: string | null;
-  emi_per_month?: string | null;
-  emis_remaining?: number | null;
+  monthly_installment?: string | null;
+  loan_remaining?: string | null;
   last_inspection_date?: string | null;
+  iu_label_no?: string | null;
+  road_tax_expiry?: string | null;
+  insurer?: string | null;
+  insurance_policy_no?: string | null;
+  insurance_expiry?: string | null;
+  season_parking?: boolean;
+  season_parking_location?: string | null;
+  season_parking_start?: string | null;
+  season_parking_end?: string | null;
   notes?: string | null;
   is_active?: boolean;
 }

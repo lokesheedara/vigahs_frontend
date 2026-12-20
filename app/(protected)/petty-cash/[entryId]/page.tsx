@@ -35,7 +35,8 @@ import { useBranches } from "@/src/hooks/use-branches";
 import { useCurrentUser } from "@/src/hooks/use-current-user";
 import { useDeletePettyCashEntry, usePettyCashEntry } from "@/src/hooks/use-petty-cash";
 import { getApiErrorMessage } from "@/src/lib/api/errors";
-import { formatDate, formatDateTime, formatMoney } from "@/src/lib/format";
+import { useCurrency } from "@/src/hooks/use-currency";
+import { formatDate, formatDateTime } from "@/src/lib/format";
 import { formatSignedAmount } from "@/src/lib/petty-cash/format";
 import { isRootAdmin } from "@/src/lib/auth/roles";
 import { PETTY_CASH_ENTRY_TYPE_LABELS } from "@/src/types/petty-cash";
@@ -53,6 +54,7 @@ export default function PettyCashEntryDetailPage() {
 
   const { data: branches = [], isLoading: branchesLoading } = useBranches(isRoot);
 
+  const { money } = useCurrency();
   const [editOpen, setEditOpen] = React.useState(false);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
 
@@ -98,6 +100,7 @@ export default function PettyCashEntryDetailPage() {
   if (!entry) return null;
 
   const branch = branchName(entry.branch_id);
+  const amount = money(entry.amount, entry.branch_id);
   const isCredit = entry.entry_type === "CREDIT";
 
   return (
@@ -143,7 +146,7 @@ export default function PettyCashEntryDetailPage() {
           {
             label: "Amount",
             icon: isCredit ? ArrowDownLeft : ArrowUpRight,
-            value: formatMoney(entry.amount),
+            value: amount,
             caption: isCredit ? "Added to the float" : "Spent from the float",
             tone: isCredit ? "ok" : "accent",
           },
@@ -163,7 +166,7 @@ export default function PettyCashEntryDetailPage() {
           </DetailRow>
           <DetailRow label="Amount">
             <span className={cn("tabular-nums", isCredit && "text-ok")}>
-              {formatMoney(entry.amount)}
+              {amount}
             </span>
           </DetailRow>
           <DetailDivider />

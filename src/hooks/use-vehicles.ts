@@ -57,6 +57,8 @@ export function useCreateVehicle(options: UseCreateVehicleOptions = {}) {
     mutationFn: createVehicle,
     onSuccess: (vehicle) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.vehicles.all });
+      // A type typed in by name may have just been added to the shared list.
+      queryClient.invalidateQueries({ queryKey: queryKeys.vehicleTypes.all });
       options.onSuccess?.(vehicle);
     },
     onError: (error) => {
@@ -83,9 +85,12 @@ export function useUpdateVehicle(id: string, options: UseUpdateVehicleOptions = 
 
   return useMutation<Vehicle, unknown, VehicleUpdate>({
     mutationFn: (data: VehicleUpdate) => updateVehicle(id, data),
-    onSuccess: (vehicle) => {
+    onSuccess: (vehicle, data) => {
       queryClient.setQueryData(queryKeys.vehicles.detail(vehicle.id), vehicle);
       queryClient.invalidateQueries({ queryKey: queryKeys.vehicles.all });
+      if (data.vehicle_type_name) {
+        queryClient.invalidateQueries({ queryKey: queryKeys.vehicleTypes.all });
+      }
       options.onSuccess?.(vehicle);
     },
     onError: (error) => {

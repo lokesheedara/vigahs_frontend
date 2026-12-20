@@ -14,7 +14,7 @@ let listRequests: URLSearchParams[] = []
 const handlers = [
   http.get(`${API_BASE}/auth/me`, () => HttpResponse.json(currentTestUser())),
   http.get(`${API_BASE}/branches`, () => HttpResponse.json(BRANCHES)),
-  http.get(`${API_BASE}/employees/`, ({ request }) => {
+  http.get(`${API_BASE}/employees`, ({ request }) => {
     listRequests.push(new URL(request.url).searchParams)
     return HttpResponse.json(CREW)
   }),

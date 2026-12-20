@@ -47,7 +47,7 @@ const handlers = [
     const items = year === 2026 ? [LINKED_ENTRY, UNLINKED_ENTRY] : []
     return HttpResponse.json(registerFor(year, items))
   }),
-  http.get(`${API_BASE}/invoices/`, () =>
+  http.get(`${API_BASE}/invoices`, () =>
     HttpResponse.json({ items: [UPLOAD], total: 1, page: 1, page_size: 20, pages: 1 }),
   ),
 ]

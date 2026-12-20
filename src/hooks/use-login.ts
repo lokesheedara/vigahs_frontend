@@ -4,7 +4,8 @@ import { AxiosError } from 'axios';
 import { apiClient } from '@/src/lib/api/client';
 import { API_ENDPOINTS } from '@/src/lib/api/endpoints';
 import { useAuth } from '@/src/hooks/use-auth';
-import type { LoginCredentials, LoginResponse, TokenResponse, User, APIError } from '@/src/types/auth';
+import { getApiErrorMessage } from '@/src/lib/api/errors';
+import type { LoginCredentials, LoginResponse, TokenResponse, User } from '@/src/types/auth';
 
 /**
  * Options for the useLogin hook
@@ -43,93 +44,34 @@ const ERROR_MESSAGES = {
   SERVER_ERROR: 'Something went wrong. Please try again.',
 } as const;
 
-/**
- * Determine if an error is a timeout error
- */
-function isTimeoutError(error: AxiosError): boolean {
-  return error.code === 'ECONNABORTED' || error.message?.includes('timeout');
-}
+const FRIENDLY_MESSAGES = new Set<string>(Object.values(ERROR_MESSAGES));
 
 /**
- * Determine if an error is a network error
- */
-function isNetworkError(error: AxiosError): boolean {
-  return error.code === 'ERR_NETWORK' || !error.response;
-}
-
-/**
- * Extract error message from API error response
- * 
- * Validates: Requirement 3.9 - Display API error message for 422 responses
- */
-function extractApiErrorMessage(error: AxiosError<APIError>): string {
-  const detail = error.response?.data?.detail;
-  
-  if (!detail) {
-    return ERROR_MESSAGES.SERVER_ERROR;
-  }
-  
-  // Handle string detail
-  if (typeof detail === 'string') {
-    return detail;
-  }
-  
-  // Handle array of validation errors (FastAPI format)
-  if (Array.isArray(detail) && detail.length > 0) {
-    // Return the first error message
-    return detail[0].msg || ERROR_MESSAGES.SERVER_ERROR;
-  }
-  
-  return ERROR_MESSAGES.SERVER_ERROR;
-}
-
-/**
- * Parse an Axios error into a user-friendly Error
- * 
+ * Parse a login failure into an Error whose message can be shown as-is.
+ *
  * Validates: Requirements 3.7, 3.8, 3.9
- * - Requirement 3.7: Handle 401 (invalid credentials)
- * - Requirement 3.8: Handle timeout and network errors
- * - Requirement 3.9: Handle 422 (validation errors from API)
+ * - 401 means the email or password is wrong (never "Request failed with
+ *   status code 401").
+ * - Timeouts, network failures, lockouts (429) and validation errors (422)
+ *   go through the shared friendly-message helper.
  */
 function parseLoginError(error: unknown): Error {
+  if (error instanceof Error && FRIENDLY_MESSAGES.has(error.message)) {
+    return error;
+  }
   if (!(error instanceof AxiosError)) {
     return new Error(ERROR_MESSAGES.SERVER_ERROR);
   }
-  
-  // Handle timeout errors
-  // Validates: Requirement 3.8
-  if (isTimeoutError(error)) {
+  if (error.code === 'ECONNABORTED' || error.message?.includes('timeout')) {
     return new Error(ERROR_MESSAGES.TIMEOUT);
   }
-  
-  // Handle network errors (no response received)
-  // Validates: Requirement 3.8
-  if (isNetworkError(error)) {
+  if (error.code === 'ERR_NETWORK' || !error.response) {
     return new Error(ERROR_MESSAGES.NETWORK_ERROR);
   }
-  
-  const status = error.response?.status;
-  
-  // Handle 401 Unauthorized - invalid credentials
-  // Validates: Requirement 3.7
-  if (status === 401) {
+  if (error.response.status === 401) {
     return new Error(ERROR_MESSAGES.INVALID_CREDENTIALS);
   }
-  
-  // Handle 422 Unprocessable Entity - validation error from API
-  // Validates: Requirement 3.9
-  if (status === 422) {
-    const message = extractApiErrorMessage(error as AxiosError<APIError>);
-    return new Error(message);
-  }
-  
-  // Handle other server errors (500+)
-  if (status && status >= 500) {
-    return new Error(ERROR_MESSAGES.SERVER_ERROR);
-  }
-  
-  // Default fallback
-  return new Error(ERROR_MESSAGES.SERVER_ERROR);
+  return new Error(getApiErrorMessage(error, ERROR_MESSAGES.SERVER_ERROR));
 }
 
 /**
@@ -209,7 +151,15 @@ export function useLogin(options: UseLoginOptions = {}): UseLoginReturn {
   const { login, clearAuth } = useAuth();
 
   const mutation = useMutation({
-    mutationFn: executeLogin,
+    // Errors are made friendly here, before onError sees them, so callers
+    // can show `error.message` directly.
+    mutationFn: async (credentials: LoginCredentials) => {
+      try {
+        return await executeLogin(credentials);
+      } catch (error) {
+        throw parseLoginError(error);
+      }
+    },
     
     onSuccess: (data) => {
       // Update auth store with tokens and user
@@ -240,8 +190,8 @@ export function useLogin(options: UseLoginOptions = {}): UseLoginReturn {
     try {
       await mutation.mutateAsync(credentials);
     } catch (error) {
-      // Error is already handled by onError callback
-      // Re-throw parsed error for caller if needed
+      // Already parsed by mutationFn and passed to onError; re-throw so
+      // callers awaiting the promise can react too.
       throw parseLoginError(error);
     }
   };
@@ -251,7 +201,7 @@ export function useLogin(options: UseLoginOptions = {}): UseLoginReturn {
     // Validates: Requirements 3.2, 3.3 - Loading state for spinner and disabling form
     isPending: mutation.isPending,
     // Return parsed error or null
-    error: mutation.error ? parseLoginError(mutation.error) : null,
+    error: mutation.error,
   };
 }
 

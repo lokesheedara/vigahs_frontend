@@ -3,6 +3,7 @@
 import { cn } from "@/lib/utils"
 import { POPUP_SURFACE } from "@/components/ui/popup-surface"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useCurrency } from "@/src/hooks/use-currency"
 import { formatMoney } from "@/src/lib/format"
 import { toMonthBars, type MonthBar } from "@/src/lib/invoice-register/chart"
 import type { InvoiceMonthTotals } from "@/src/types/invoice-entry"
@@ -45,6 +46,7 @@ function LegendSwatch({ className, label }: { className: string; label: string }
  * note (pale accent, top).
  */
 function MonthColumn({ bar }: { bar: MonthBar }) {
+  const currency = useCurrency().scopeCurrency
   const creditRatio = Math.max(0, bar.invoicedRatio - bar.settledRatio)
   return (
     <div className="group relative flex h-full flex-col items-center justify-end gap-2">
@@ -80,11 +82,11 @@ function MonthColumn({ bar }: { bar: MonthBar }) {
         </p>
         <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 tabular-nums">
           <dt className="text-muted-foreground">Invoiced</dt>
-          <dd className="text-right text-foreground">{formatMoney(bar.amount)}</dd>
+          <dd className="text-right text-foreground">{formatMoney(bar.amount, currency)}</dd>
           <dt className="text-muted-foreground">Credit note</dt>
-          <dd className="text-right text-foreground">{formatMoney(bar.creditNote)}</dd>
+          <dd className="text-right text-foreground">{formatMoney(bar.creditNote, currency)}</dd>
           <dt className="text-muted-foreground">Settled</dt>
-          <dd className="text-right text-foreground">{formatMoney(bar.settlement)}</dd>
+          <dd className="text-right text-foreground">{formatMoney(bar.settlement, currency)}</dd>
         </dl>
       </div>
     </div>
@@ -93,6 +95,7 @@ function MonthColumn({ bar }: { bar: MonthBar }) {
 
 /** Compact 12-month view of the year's invoiced vs settled amounts. */
 export function MonthlyChart({ months, isLoading, year }: MonthlyChartProps) {
+  const currency = useCurrency().scopeCurrency
   if (isLoading || !months) {
     return <Skeleton className="h-40 w-full rounded-xl" />
   }
@@ -131,9 +134,9 @@ export function MonthlyChart({ months, isLoading, year }: MonthlyChartProps) {
             <tr key={bar.month}>
               <th scope="row">{bar.label}</th>
               <td>{bar.count}</td>
-              <td>{formatMoney(bar.amount)}</td>
-              <td>{formatMoney(bar.creditNote)}</td>
-              <td>{formatMoney(bar.settlement)}</td>
+              <td>{formatMoney(bar.amount, currency)}</td>
+              <td>{formatMoney(bar.creditNote, currency)}</td>
+              <td>{formatMoney(bar.settlement, currency)}</td>
             </tr>
           ))}
         </tbody>

@@ -20,6 +20,12 @@ import { Textarea } from "@/components/ui/textarea"
 import { Field } from "@/components/shared/field"
 import { RegisterFields } from "@/components/invoices/register/register-fields"
 import {
+  AttachmentsEditor,
+  useUploadPendingAttachments,
+  type PendingAttachment,
+} from "@/components/shared/attachments-editor"
+import { useCurrency } from "@/src/hooks/use-currency"
+import {
   useCreateInvoiceEntry,
   useUpdateInvoiceEntry,
 } from "@/src/hooks/use-invoice-entries"
@@ -27,6 +33,7 @@ import { getApiErrorMessage, getApiErrorStatus } from "@/src/lib/api/errors"
 import { todayISO } from "@/src/lib/format"
 import {
   MAX_REMARKS_LENGTH,
+  type ValidusFormValues,
   buildInvoiceEntryCreate,
   buildInvoiceEntryPatch,
   emptyInvoiceEntryFormValues,
@@ -41,6 +48,15 @@ import type { Branch } from "@/src/types/domain"
 import type { InvoiceEntry } from "@/src/types/invoice-entry"
 
 const ID_PREFIX = "invoice-entry"
+
+/** Validus factoring inputs, in the order the money moves. */
+const VALIDUS_INPUTS: { field: keyof ValidusFormValues; label: string; date?: boolean }[] = [
+  { field: "validus_first_payment", label: "1st payment after factoring" },
+  { field: "validus_payment_date", label: "Date paid", date: true },
+  { field: "validus_disbursal_fee", label: "Disbursal fee" },
+  { field: "validus_repaid_amount", label: "Amount paid back to Validus" },
+  { field: "final_amount_received", label: "Final amount received" },
+]
 
 interface EntryFormDialogProps {
   open: boolean
@@ -87,6 +103,11 @@ export function EntryFormDialog({
   )
   const [errors, setErrors] = React.useState<FormErrors<InvoiceEntryFormValues>>({})
   const [submitError, setSubmitError] = React.useState<string | null>(null)
+  const [pending, setPending] = React.useState<PendingAttachment[]>([])
+  const [uploading, setUploading] = React.useState(false)
+  const uploadPending = useUploadPendingAttachments("invoice-entries")
+  const { currencyOf } = useCurrency()
+  const currency = currencyOf(entry?.branch_id ?? (values.branch_id || lockedBranchId))
 
   const handleError = (error: unknown) => {
     const message = getApiErrorMessage(error, "Could not save the invoice.")
@@ -100,7 +121,19 @@ export function EntryFormDialog({
 
   const close = () => onOpenChange(false)
   const create = useCreateInvoiceEntry({
-    onSuccess: (created) => {
+    onSuccess: async (created) => {
+      if (pending.length) {
+        setUploading(true)
+        const failed = await uploadPending(created.id, pending)
+        setUploading(false)
+        if (failed.length) {
+          toast.error(
+            `Invoice ${created.invoice_no} was added, but ${failed.join(", ")} could not be attached. Edit the invoice to attach ${failed.length === 1 ? "it" : "them"} again.`,
+          )
+          close()
+          return
+        }
+      }
       toast.success(`Invoice ${created.invoice_no} added to the register`)
       close()
     },
@@ -113,7 +146,7 @@ export function EntryFormDialog({
     },
     onError: handleError,
   })
-  const isPending = create.isPending || update.isPending
+  const isPending = create.isPending || update.isPending || uploading
 
   const setField = (field: keyof InvoiceEntryFormValues, value: string) => {
     setValues((prev) => ({ ...prev, [field]: value }))
@@ -127,6 +160,7 @@ export function EntryFormDialog({
   const submitEdit = (current: InvoiceEntry) => {
     const patch = buildInvoiceEntryPatch(current, values)
     if (isEmptyPatch(patch)) {
+      // Documents on an existing invoice save as they are attached.
       toast.info("No changes to save")
       close()
       return
@@ -156,13 +190,13 @@ export function EntryFormDialog({
         if (!isPending) onOpenChange(next)
       }}
     >
-      <DialogContent showClose={!isPending} className="sm:max-w-xl">
+      <DialogContent showClose={!isPending} className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{isEdit ? "Edit invoice" : "New invoice entry"}</DialogTitle>
           <DialogDescription>
             {isEdit
               ? "Only the fields you change are saved."
-              : "Adds a line to the invoice register. Attach the PDF or Excel file from the table afterwards."}
+              : "Adds a line to the invoice register, with any Validus factoring and supporting documents."}
           </DialogDescription>
         </DialogHeader>
 
@@ -205,7 +239,53 @@ export function EntryFormDialog({
             errors={errors}
             disabled={isPending}
             onChange={setField}
+            currency={currency}
           />
+
+          <fieldset className="grid gap-3">
+            <legend className="mb-1 text-xs font-semibold tracking-wide text-sea uppercase">
+              Validus factoring
+            </legend>
+            <p className="text-xs text-muted-foreground">
+              Optional. Fill in when this invoice is factored through Validus.
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {VALIDUS_INPUTS.map(({ field, label, date }) => (
+                <Field
+                  key={field}
+                  label={label}
+                  htmlFor={`${ID_PREFIX}-${field}`}
+                  error={errors[field]}
+                  hint={date ? undefined : currency ?? undefined}
+                >
+                  <Input
+                    id={`${ID_PREFIX}-${field}`}
+                    type={date ? "date" : "text"}
+                    inputMode={date ? undefined : "decimal"}
+                    placeholder={date ? undefined : "0.00"}
+                    value={values[field]}
+                    disabled={isPending}
+                    aria-invalid={Boolean(errors[field])}
+                    onChange={(event) => setField(field, event.target.value)}
+                  />
+                </Field>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="grid gap-3">
+            <legend className="mb-1 text-xs font-semibold tracking-wide text-sea uppercase">
+              Documents
+            </legend>
+            <AttachmentsEditor
+              owner="invoice-entries"
+              ownerId={entry?.id}
+              pending={pending}
+              onPendingChange={setPending}
+              disabled={isPending}
+              idPrefix={`${ID_PREFIX}-docs`}
+            />
+          </fieldset>
 
           <Field label="Remarks" htmlFor={`${ID_PREFIX}-remarks`} error={errors.remarks}>
             <Textarea

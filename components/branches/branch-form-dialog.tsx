@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { useForm } from "react-hook-form"
+import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { toast } from "sonner"
@@ -19,14 +19,22 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
+import { Select } from "@/components/ui/select"
 import { Field } from "@/components/shared/field"
 import { useCreateBranch, useUpdateBranch } from "@/src/hooks/use-branches"
 import { getApiErrorMessage } from "@/src/lib/api/errors"
+import {
+  CURRENCIES,
+  CURRENCY_OPTIONS,
+  DEFAULT_CURRENCY,
+  type CurrencyCode,
+} from "@/src/lib/currency"
 import type { Branch } from "@/src/types/domain"
 
 const schema = z.object({
   name: z.string().trim().min(1, "Branch name is required").max(120),
   address: z.string().trim().min(1, "Address is required").max(500),
+  currency: z.enum(CURRENCIES.map((c) => c.code) as [CurrencyCode, ...CurrencyCode[]]),
   is_active: z.boolean(),
 })
 
@@ -46,6 +54,7 @@ export function BranchFormDialog({ open, onOpenChange, branch }: BranchFormDialo
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     setValue,
@@ -53,7 +62,7 @@ export function BranchFormDialog({ open, onOpenChange, branch }: BranchFormDialo
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { name: "", address: "", is_active: true },
+    defaultValues: { name: "", address: "", currency: DEFAULT_CURRENCY, is_active: true },
   })
 
   // Sync form values whenever the dialog opens (create vs edit).
@@ -62,6 +71,7 @@ export function BranchFormDialog({ open, onOpenChange, branch }: BranchFormDialo
       reset({
         name: branch?.name ?? "",
         address: branch?.address ?? "",
+        currency: branch?.currency ?? DEFAULT_CURRENCY,
         is_active: branch?.is_active ?? true,
       })
     }
@@ -76,11 +86,16 @@ export function BranchFormDialog({ open, onOpenChange, branch }: BranchFormDialo
         await updateBranch.mutateAsync({
           name: values.name,
           address: values.address,
+          currency: values.currency,
           is_active: values.is_active,
         })
         toast.success("Branch updated")
       } else {
-        await createBranch.mutateAsync({ name: values.name, address: values.address })
+        await createBranch.mutateAsync({
+          name: values.name,
+          address: values.address,
+          currency: values.currency,
+        })
         toast.success("Branch created")
       }
       onOpenChange(false)
@@ -119,6 +134,31 @@ export function BranchFormDialog({ open, onOpenChange, branch }: BranchFormDialo
               disabled={isPending}
               aria-invalid={Boolean(errors.address)}
               {...register("address")}
+            />
+          </Field>
+
+          <Field
+            label="Currency"
+            htmlFor="branch-currency"
+            hint={
+              isEdit
+                ? "Changing it relabels existing amounts; they are not converted."
+                : "Every amount this branch records is in this currency."
+            }
+            required
+          >
+            <Controller
+              control={control}
+              name="currency"
+              render={({ field }) => (
+                <Select
+                  id="branch-currency"
+                  items={CURRENCY_OPTIONS}
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  disabled={isPending}
+                />
+              )}
             />
           </Field>
 

@@ -12,15 +12,16 @@ import {
 } from "@/components/ui/table"
 import { ActiveBadge } from "@/components/shared/status-badge"
 import { VehicleActionsMenu, type VehicleRowActions } from "@/components/vehicles/vehicle-actions-menu"
-import { formatDate, formatEmiAmount, formatMakeModel } from "@/src/lib/format"
+import { useCurrency } from "@/src/hooks/use-currency"
+import { formatDate, formatMakeModel } from "@/src/lib/format"
 import type { Vehicle } from "@/src/types/vehicle"
 
 const COLUMNS = [
-  { label: "Registration" },
+  { label: "Vehicle number" },
   { label: "Type" },
   { label: "Make / model" },
-  { label: "EMI / month", numeric: true },
-  { label: "EMIs left", numeric: true },
+  { label: "Monthly installment", numeric: true },
+  { label: "Loan remaining", numeric: true },
   { label: "Last inspection" },
   { label: "Status" },
 ]
@@ -39,6 +40,7 @@ interface VehicleTableProps extends VehicleRowActions {
 
 /** The fleet as a table — the list half of the grid / list toggle. */
 export function VehicleTable({ vehicles, typeName, ...actions }: VehicleTableProps) {
+  const { money } = useCurrency()
   return (
     <Table>
       <TableHeader>
@@ -65,8 +67,8 @@ export function VehicleTable({ vehicles, typeName, ...actions }: VehicleTablePro
               {typeName(vehicle.vehicle_type_id)}
             </TableCell>
             <TableCell>{formatMakeModel(vehicle.make, vehicle.model)}</TableCell>
-            <TableCell className={NUMBER_CELL}>{formatEmiAmount(vehicle.emi_per_month)}</TableCell>
-            <TableCell className={NUMBER_CELL}>{vehicle.emis_remaining ?? "—"}</TableCell>
+            <TableCell className={NUMBER_CELL}>{money(vehicle.monthly_installment, vehicle.branch_id)}</TableCell>
+            <TableCell className={NUMBER_CELL}>{money(vehicle.loan_remaining, vehicle.branch_id)}</TableCell>
             <TableCell className={MUTED_CELL}>
               {vehicle.last_inspection_date ? formatDate(vehicle.last_inspection_date) : "—"}
             </TableCell>

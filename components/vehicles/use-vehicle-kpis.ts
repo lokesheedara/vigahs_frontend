@@ -8,6 +8,7 @@ import { SCAN_PAGE_SIZE } from "@/components/dashboard/use-watch-scans"
 import type { Kpi } from "@/components/module-kit/kpi-row"
 import { kpiValue, plural } from "@/components/module-kit/kpi-value"
 import { useVehicles } from "@/src/hooks/use-vehicles"
+import { useCurrency } from "@/src/hooks/use-currency"
 import { formatMoney } from "@/src/lib/format"
 import { sumDecimalStrings } from "@/src/lib/petty-cash/format"
 
@@ -17,7 +18,7 @@ const ACTIVE_SCAN = { page: 1, page_size: SCAN_PAGE_SIZE, active_only: true } as
 
 /**
  * Headline figures for the vehicles page, for the branch the list shows:
- * fleet size, inspections overdue, monthly EMI outgo and unrecorded
+ * fleet size, inspections overdue, monthly installment outgo and unrecorded
  * inspections (the last three over the active fleet).
  */
 export function useVehicleKpis(branchId: string | undefined): Kpi[] {
@@ -28,7 +29,9 @@ export function useVehicleKpis(branchId: string | undefined): Kpi[] {
   const items = active.data?.items ?? []
   const fleet = today ? summariseFleet(items, today.iso) : undefined
   const overdue = fleet?.counts.overdue ?? 0
-  const onEmi = items.filter((vehicle) => (vehicle.emis_remaining ?? 0) > 0)
+  const onLoan = items.filter((vehicle) => Number(vehicle.loan_remaining ?? 0) > 0)
+  const { sharedCurrency } = useCurrency()
+  const currency = sharedCurrency(onLoan.map((vehicle) => vehicle.branch_id))
 
   return [
     {
@@ -46,10 +49,10 @@ export function useVehicleKpis(branchId: string | undefined): Kpi[] {
       tone: overdue > 0 ? "alarm" : "ok",
     },
     {
-      label: "Monthly EMI",
+      label: "Monthly installments",
       icon: BanknoteIcon,
-      value: kpiValue(active, () => formatMoney(sumDecimalStrings(onEmi.map((v) => v.emi_per_month)))),
-      caption: active.data && `${plural(onEmi.length, "vehicle")} on EMI`,
+      value: kpiValue(active, () => formatMoney(sumDecimalStrings(onLoan.map((v) => v.monthly_installment)), currency)),
+      caption: active.data && `${plural(onLoan.length, "vehicle")} with a loan`,
     },
     {
       label: "No inspection logged",

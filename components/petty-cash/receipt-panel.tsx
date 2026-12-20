@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
+import { BlobView } from "@/components/shared/blob-view"
 import { GlassPanel } from "@/components/shared/glass-panel"
 import { ErrorState } from "@/components/shared/data-states"
 import {
@@ -31,35 +32,6 @@ import {
   validateReceiptFile,
 } from "@/src/lib/petty-cash/receipt"
 import type { PettyCashEntry } from "@/src/types/petty-cash"
-
-/**
- * Shows a fetched receipt. The object URL is set on the element directly and
- * revoked when the blob changes or the view unmounts, so no URL leaks and none
- * is revoked while still on screen.
- */
-function BlobView({ blob, kind, title }: { blob: Blob; kind: "image" | "pdf"; title: string }) {
-  const imageRef = React.useRef<HTMLImageElement>(null)
-  const frameRef = React.useRef<HTMLIFrameElement>(null)
-
-  React.useEffect(() => {
-    const url = URL.createObjectURL(blob)
-    const element = kind === "image" ? imageRef.current : frameRef.current
-    if (element) element.src = url
-    return () => URL.revokeObjectURL(url)
-  }, [blob, kind])
-
-  if (kind === "image") {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element -- a local blob URL, not an optimisable asset
-      <img
-        ref={imageRef}
-        alt={title}
-        className="mx-auto max-h-[70vh] w-auto rounded-lg object-contain"
-      />
-    )
-  }
-  return <iframe ref={frameRef} title={title} className="h-[70vh] w-full rounded-lg border border-input" />
-}
 
 function ReceiptPreviewDialog({
   entry,

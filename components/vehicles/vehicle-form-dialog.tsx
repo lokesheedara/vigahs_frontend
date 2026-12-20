@@ -20,9 +20,15 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select } from "@/components/ui/select"
+import {
+  AttachmentsEditor,
+  useUploadPendingAttachments,
+  type PendingAttachment,
+} from "@/components/shared/attachments-editor"
+import { useCurrency } from "@/src/hooks/use-currency"
+import { typeNameLookup } from "@/src/lib/format"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
-import { typeSelectPlaceholder } from "@/components/module-kit/asset-filters"
 import { Field } from "@/components/shared/field"
 import { useCreateVehicle, useUpdateVehicle } from "@/src/hooks/use-vehicles"
 import {
@@ -45,6 +51,8 @@ import {
 import type { Branch } from "@/src/types/domain"
 import type { Vehicle, VehicleType } from "@/src/types/vehicle"
 
+const TYPE_LIST_ID = "vehicle-type-options"
+
 /** Optional `YYYY-MM-DD`. */
 const dateString = z
   .string()
@@ -53,10 +61,10 @@ const dateString = z
 
 /**
  * Optional decimal amount, `>= 0` with at most 2 decimal places. Kept as a
- * string: `emi_per_month` is a Decimal on the server and travels as a string, so
- * parsing it to a float here would risk sending back a different value.
+ * string: money is a Decimal on the server and travels as a string, so parsing
+ * it to a float here would risk sending back a different value.
  */
-const emiString = z
+const moneyString = z
   .string()
   .trim()
   .refine(
@@ -64,11 +72,9 @@ const emiString = z
     "Enter 0 or more, with up to 2 decimal places",
   )
 
-/** Optional integer `>= 0`. */
-const countString = z
-  .string()
-  .trim()
-  .refine((value) => value === "" || /^\d+$/.test(value), "Enter a whole number, 0 or more")
+function optionalText(max: number) {
+  return z.string().trim().max(max, `Use at most ${max} characters`)
+}
 
 /**
  * The branch field is required for a ROOT_ADMIN and must not exist at all for a
@@ -77,19 +83,32 @@ const countString = z
 function buildSchema(requireBranch: boolean) {
   return z
     .object({
-      vehicle_type_id: z.string().min(1, "Select a vehicle type"),
+      vehicle_type_name: z
+        .string()
+        .trim()
+        .min(1, "Enter or pick a vehicle type")
+        .max(60, "Use at most 60 characters"),
       registration_number: z
         .string()
         .trim()
-        .min(1, "Registration number is required")
+        .min(1, "Vehicle number is required")
         .max(MAX_REGISTRATION_LENGTH, `Use at most ${MAX_REGISTRATION_LENGTH} characters`),
       branch_id: z.string().optional(),
-      make: z.string().trim().max(120, "Use at most 120 characters"),
-      model: z.string().trim().max(120, "Use at most 120 characters"),
+      make: optionalText(60),
+      model: optionalText(60),
       purchase_date: dateString,
-      emi_per_month: emiString,
-      emis_remaining: countString,
+      monthly_installment: moneyString,
+      loan_remaining: moneyString,
       last_inspection_date: dateString,
+      iu_label_no: optionalText(32),
+      road_tax_expiry: dateString,
+      insurer: optionalText(120),
+      insurance_policy_no: optionalText(64),
+      insurance_expiry: dateString,
+      season_parking: z.boolean(),
+      season_parking_location: optionalText(200),
+      season_parking_start: dateString,
+      season_parking_end: dateString,
       notes: z.string().trim().max(MAX_NOTES_LENGTH, `Use at most ${MAX_NOTES_LENGTH} characters`),
       is_active: z.boolean(),
     })
@@ -101,7 +120,61 @@ function buildSchema(requireBranch: boolean) {
           message: "Select a branch — it is required when registering as root admin",
         })
       }
+      const { season_parking, season_parking_start: start, season_parking_end: end } = values
+      if (season_parking && start && end && end < start) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["season_parking_end"],
+          message: "The end must be on or after the start",
+        })
+      }
     })
+}
+
+type InputName = Exclude<
+  keyof VehicleFormValues,
+  "branch_id" | "season_parking" | "is_active" | "notes"
+>
+
+interface InputDef {
+  name: InputName
+  label: string
+  type?: "date"
+  money?: boolean
+  placeholder?: string
+}
+
+const LOAN_FIELDS: readonly InputDef[] = [
+  { name: "monthly_installment", label: "Monthly installment", money: true },
+  { name: "loan_remaining", label: "Loan remaining", money: true },
+]
+
+const ROAD_FIELDS: readonly InputDef[] = [
+  { name: "iu_label_no", label: "IU label no.", placeholder: "e.g. 1234567890" },
+  { name: "road_tax_expiry", label: "Road tax expiry", type: "date" },
+  { name: "purchase_date", label: "Purchase date", type: "date" },
+  { name: "last_inspection_date", label: "Last inspection", type: "date" },
+]
+
+const INSURANCE_FIELDS: readonly InputDef[] = [
+  { name: "insurer", label: "Insurer", placeholder: "e.g. NTUC Income" },
+  { name: "insurance_policy_no", label: "Insurance policy no." },
+  { name: "insurance_expiry", label: "Insurance expiry", type: "date" },
+]
+
+const SEASON_PARKING_FIELDS: readonly InputDef[] = [
+  { name: "season_parking_location", label: "Season parking location", placeholder: "e.g. Blk 5 Jurong carpark" },
+  { name: "season_parking_start", label: "Season parking start", type: "date" },
+  { name: "season_parking_end", label: "Season parking end", type: "date" },
+]
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <fieldset className="grid gap-3">
+      <legend className="mb-1 text-xs font-semibold tracking-wide text-sea uppercase">{title}</legend>
+      {children}
+    </fieldset>
+  )
 }
 
 interface VehicleFormDialogProps {
@@ -109,7 +182,10 @@ interface VehicleFormDialogProps {
   onOpenChange: (open: boolean) => void
   /** Provide a vehicle to edit (PATCH); omit to register a new one (POST). */
   vehicle?: Vehicle
-  /** Active types only — a vehicle cannot be registered against an inactive type. */
+  /**
+   * Active types, offered as suggestions. The user can also type a new type,
+   * which is added to the shared list.
+   */
   vehicleTypes: VehicleType[]
   vehicleTypesLoading?: boolean
   /** ROOT_ADMIN must pick a target branch; a branch ADMIN never sends one. */
@@ -148,6 +224,11 @@ export function VehicleFormDialog({
   const [submitError, setSubmitError] = React.useState<string | null>(null)
 
   const schema = React.useMemo(() => buildSchema(requireBranch), [requireBranch])
+  const [pending, setPending] = React.useState<PendingAttachment[]>([])
+  const [uploading, setUploading] = React.useState(false)
+  const uploadPending = useUploadPendingAttachments("vehicles")
+  const typeName = typeNameLookup(vehicleTypes)
+  const currentTypeName = vehicle ? typeName(vehicle.vehicle_type_id) : ""
 
   const {
     register,
@@ -170,11 +251,14 @@ export function VehicleFormDialog({
     if (!open) return
     setSubmitError(null)
     // A root admin viewing as a branch starts on that branch.
+    setPending([])
     reset(
       vehicle
-        ? vehicleToFormValues(vehicle)
+        ? vehicleToFormValues(vehicle, currentTypeName === "—" ? "" : currentTypeName)
         : { ...emptyVehicleFormValues(), branch_id: lockedBranchId ?? "" },
     )
+    // Seed once per opening; the type name resolves from the already-loaded list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, vehicle, lockedBranchId, reset])
 
   const handleMutationError = (error: unknown) => {
@@ -195,7 +279,7 @@ export function VehicleFormDialog({
         return
       }
       if (/vehicle.?type/i.test(message)) {
-        setError("vehicle_type_id", { type: "server", message })
+        setError("vehicle_type_name", { type: "server", message })
         return
       }
     }
@@ -204,8 +288,19 @@ export function VehicleFormDialog({
   }
 
   const createVehicle = useCreateVehicle({
-    onSuccess: (created) => {
-      // Render what the server stored — it normalizes registration numbers.
+    onSuccess: async (created) => {
+      if (pending.length) {
+        setUploading(true)
+        const failed = await uploadPending(created.id, pending).finally(() => setUploading(false))
+        if (failed.length) {
+          toast.error(
+            `${created.registration_number} was registered, but ${failed.join(", ")} could not be attached. Attach ${failed.length === 1 ? "it" : "them"} again from the vehicle's page.`,
+          )
+          onOpenChange(false)
+          return
+        }
+      }
+      // Render what the server stored — it normalizes vehicle numbers.
       toast.success(`${created.registration_number} registered`)
       onOpenChange(false)
     },
@@ -220,12 +315,9 @@ export function VehicleFormDialog({
     onError: handleMutationError,
   })
 
-  const isPending = createVehicle.isPending || updateVehicle.isPending
-
-  const typeOptions = React.useMemo(
-    () => vehicleTypes.map((type) => ({ label: type.name, value: type.id })),
-    [vehicleTypes],
-  )
+  const isPending = createVehicle.isPending || updateVehicle.isPending || uploading
+  const { currencyOf } = useCurrency()
+  const currency = currencyOf(watch("branch_id") || vehicle?.branch_id || lockedBranchId)
 
   const branchOptions = React.useMemo(
     () => (branches ?? []).filter((branch) => branch.is_active).map((branch) => ({
@@ -236,12 +328,41 @@ export function VehicleFormDialog({
   )
 
   const isActive = watch("is_active")
+  const seasonParking = watch("season_parking")
+
+  const inputs = (defs: readonly InputDef[], columns = "sm:grid-cols-2") => (
+    <div className={`grid gap-4 ${columns}`}>
+      {defs.map((def) => {
+        const id = `vehicle-${def.name.replaceAll("_", "-")}`
+        const error = errors[def.name]?.message
+        return (
+          <Field
+            key={def.name}
+            label={def.label}
+            htmlFor={id}
+            error={error}
+            hint={def.money && currency ? `In ${currency}` : undefined}
+          >
+            <Input
+              id={id}
+              type={def.type ?? "text"}
+              inputMode={def.money ? "decimal" : undefined}
+              placeholder={def.money ? "0.00" : def.placeholder}
+              disabled={isPending}
+              aria-invalid={Boolean(error)}
+              {...register(def.name)}
+            />
+          </Field>
+        )
+      })}
+    </div>
+  )
 
   const onSubmit = handleSubmit((values) => {
     setSubmitError(null)
 
     if (vehicle) {
-      const patch = buildVehiclePatch(vehicle, values)
+      const patch = buildVehiclePatch(vehicle, values, currentTypeName)
       if (isEmptyPatch(patch)) {
         toast.info("No changes to save")
         onOpenChange(false)
@@ -265,13 +386,13 @@ export function VehicleFormDialog({
         onOpenChange(next)
       }}
     >
-      <DialogContent showClose={!isPending} className="sm:max-w-xl">
+      <DialogContent showClose={!isPending} className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{isEdit ? "Edit vehicle" : "Register vehicle"}</DialogTitle>
           <DialogDescription>
             {isEdit
               ? "Only the fields you change are sent — anything you leave alone keeps its stored value."
-              : "Add a vehicle to the fleet. Registration numbers are stored upper-cased without spaces."}
+              : "Add a vehicle to the fleet. Vehicle numbers are stored upper-cased without spaces."}
           </DialogDescription>
         </DialogHeader>
 
@@ -280,35 +401,36 @@ export function VehicleFormDialog({
             <Field
               label="Vehicle type"
               htmlFor="vehicle-type"
-              error={errors.vehicle_type_id?.message}
+              error={errors.vehicle_type_name?.message}
+              hint={vehicleTypesLoading ? "Loading types…" : "Pick one or type a new type."}
               required
             >
-              <Controller
-                control={control}
-                name="vehicle_type_id"
-                render={({ field }) => (
-                  <Select
-                    id="vehicle-type"
-                    items={typeOptions}
-                    value={field.value || null}
-                    onValueChange={field.onChange}
-                    placeholder={typeSelectPlaceholder(vehicleTypesLoading, typeOptions.length, "vehicle")}
-                    disabled={isPending || vehicleTypesLoading || typeOptions.length === 0}
-                    aria-invalid={Boolean(errors.vehicle_type_id)}
-                  />
-                )}
+              <Input
+                id="vehicle-type"
+                list={TYPE_LIST_ID}
+                placeholder="e.g. lorry"
+                maxLength={60}
+                autoComplete="off"
+                disabled={isPending}
+                aria-invalid={Boolean(errors.vehicle_type_name)}
+                {...register("vehicle_type_name")}
               />
+              <datalist id={TYPE_LIST_ID}>
+                {vehicleTypes.map((type) => (
+                  <option key={type.id} value={type.name} />
+                ))}
+              </datalist>
             </Field>
 
             <Field
-              label="Registration number"
+              label="Vehicle number"
               htmlFor="vehicle-registration"
               error={errors.registration_number?.message}
               required
             >
               <Input
                 id="vehicle-registration"
-                placeholder="e.g. KA01AB1234"
+                placeholder="e.g. SGX1234A"
                 maxLength={MAX_REGISTRATION_LENGTH}
                 autoCapitalize="characters"
                 disabled={isPending}
@@ -368,69 +490,37 @@ export function VehicleFormDialog({
             </Field>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label="EMI per month"
-              htmlFor="vehicle-emi"
-              error={errors.emi_per_month?.message}
-              hint="SGD, e.g. 4500"
-            >
-              <Input
-                id="vehicle-emi"
-                inputMode="decimal"
-                placeholder="0.00"
-                disabled={isPending}
-                aria-invalid={Boolean(errors.emi_per_month)}
-                {...register("emi_per_month")}
-              />
-            </Field>
+          <Section title="Loan">{inputs(LOAN_FIELDS)}</Section>
 
-            <Field
-              label="EMIs remaining"
-              htmlFor="vehicle-emis-remaining"
-              error={errors.emis_remaining?.message}
-              hint="Whole months left to pay."
-            >
-              <Input
-                id="vehicle-emis-remaining"
-                inputMode="numeric"
-                placeholder="0"
-                disabled={isPending}
-                aria-invalid={Boolean(errors.emis_remaining)}
-                {...register("emis_remaining")}
-              />
-            </Field>
-          </div>
+          <Section title="Road tax & dates">{inputs(ROAD_FIELDS)}</Section>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field
-              label="Purchase date"
-              htmlFor="vehicle-purchase-date"
-              error={errors.purchase_date?.message}
-            >
-              <Input
-                id="vehicle-purchase-date"
-                type="date"
-                disabled={isPending}
-                aria-invalid={Boolean(errors.purchase_date)}
-                {...register("purchase_date")}
-              />
-            </Field>
+          <Section title="Insurance">{inputs(INSURANCE_FIELDS, "sm:grid-cols-3")}</Section>
 
-            <Field
-              label="Last inspection"
-              htmlFor="vehicle-last-inspection"
-              error={errors.last_inspection_date?.message}
-            >
-              <Input
-                id="vehicle-last-inspection"
-                type="date"
+          <Section title="Season parking">
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="vehicle-season-parking"
+                checked={seasonParking}
+                onCheckedChange={(checked) => setValue("season_parking", checked === true)}
                 disabled={isPending}
-                aria-invalid={Boolean(errors.last_inspection_date)}
-                {...register("last_inspection_date")}
               />
-            </Field>
-          </div>
+              <Label htmlFor="vehicle-season-parking" className="font-normal">
+                Has season parking
+              </Label>
+            </div>
+            {seasonParking && inputs(SEASON_PARKING_FIELDS, "sm:grid-cols-3")}
+          </Section>
+
+          <Section title="Documents">
+            <AttachmentsEditor
+              owner="vehicles"
+              ownerId={vehicle?.id}
+              pending={pending}
+              onPendingChange={setPending}
+              disabled={isPending}
+              idPrefix="vehicle-docs"
+            />
+          </Section>
 
           <Field label="Notes" htmlFor="vehicle-notes" error={errors.notes?.message}>
             <Textarea

@@ -7,11 +7,10 @@ import { API_BASE, server, useMockApi } from '@/src/test/msw/server'
 import { renderWithQuery, signOut } from '@/src/test/render'
 import { BIKE_TYPE, BRANCHES, VAN_TYPE, VEHICLE_FULL } from '@/src/test/fixtures/vehicles'
 
-// NOTE: the vehicle-type and branch controls are Base UI Selects, which need real
-// pointer events to open and so can't be driven by `fireEvent` in jsdom. These
-// tests therefore assert which of those fields each role gets, and drive every
-// submit path through the native inputs (edit mode, where the type is already
-// selected). The create body's role difference — ROOT_ADMIN sends `branch_id`, a
+// NOTE: the branch control is a Base UI Select, which needs real pointer events
+// to open and so can't be driven by `fireEvent` in jsdom. These tests therefore
+// assert which roles get it, and drive every submit path through the native
+// inputs (the vehicle type is a plain text input with suggestions). The create body's role difference — ROOT_ADMIN sends `branch_id`, a
 // branch ADMIN omits it — is covered by `buildVehicleCreate` in patch.test.ts.
 
 /** Body of the last PATCH the dialog sent, if any. */
@@ -64,14 +63,14 @@ describe('VehicleFormDialog', () => {
 
       expect(screen.queryByLabelText(/^Branch/)).not.toBeInTheDocument()
       // The rest of the form is identical.
-      expect(screen.getByLabelText(/^Registration number/)).toBeInTheDocument()
+      expect(screen.getByLabelText(/^Vehicle number/)).toBeInTheDocument()
       expect(screen.getByLabelText(/^Vehicle type/)).toBeInTheDocument()
     })
 
     it('blocks a ROOT_ADMIN from registering without a branch', async () => {
       renderDialog({ showBranchSelector: true })
 
-      fireEvent.change(screen.getByLabelText(/^Registration number/), {
+      fireEvent.change(screen.getByLabelText(/^Vehicle number/), {
         target: { value: 'KA01AB1234' },
       })
       fireEvent.click(screen.getByRole('button', { name: 'Register vehicle' }))
@@ -96,10 +95,12 @@ describe('VehicleFormDialog', () => {
       renderDialog({ vehicle: VEHICLE_FULL })
 
       // The form is seeded from the loaded vehicle…
-      expect(screen.getByLabelText(/^Registration number/)).toHaveValue('KA01AB1234')
+      expect(screen.getByLabelText(/^Vehicle number/)).toHaveValue('KA01AB1234')
       expect(screen.getByLabelText('Make')).toHaveValue('Honda')
-      expect(screen.getByLabelText(/^EMI per month/)).toHaveValue('4500.50')
-      expect(screen.getByLabelText(/^EMIs remaining/)).toHaveValue('18')
+      expect(screen.getByLabelText(/^Vehicle type/)).toHaveValue('bike')
+      expect(screen.getByLabelText(/^Monthly installment/)).toHaveValue('4500.50')
+      expect(screen.getByLabelText(/^Loan remaining/)).toHaveValue('81009.00')
+      expect(screen.getByLabelText(/^Insurer/)).toHaveValue('NTUC Income')
 
       // …the user touches exactly one field.
       fireEvent.change(screen.getByLabelText('Last inspection'), {
@@ -118,22 +119,24 @@ describe('VehicleFormDialog', () => {
       mockPatchOk()
       renderDialog({ vehicle: VEHICLE_FULL })
 
-      // The real-world edit: tick off a paid EMI.
-      fireEvent.change(screen.getByLabelText(/^EMIs remaining/), { target: { value: '17' } })
+      // The real-world edit: the loan balance went down.
+      fireEvent.change(screen.getByLabelText(/^Loan remaining/), { target: { value: '76508.50' } })
       fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
       await waitFor(() => expect(patchBody).not.toBeNull())
 
-      expect(patchBody).toEqual({ emis_remaining: 17 })
+      expect(patchBody).toEqual({ loan_remaining: '76508.50' })
       for (const field of [
         'make',
         'model',
         'purchase_date',
-        'emi_per_month',
+        'monthly_installment',
+        'insurer',
+        'season_parking',
         'last_inspection_date',
         'notes',
         'registration_number',
-        'vehicle_type_id',
+        'vehicle_type_name',
         'is_active',
       ]) {
         expect(patchBody).not.toHaveProperty(field)
@@ -152,17 +155,36 @@ describe('VehicleFormDialog', () => {
       expect(patchBody).toEqual({ notes: null })
     })
 
-    it('keeps emi_per_month a string so the decimal round-trips unchanged', async () => {
+    it('keeps the monthly installment a string so the decimal round-trips unchanged', async () => {
       mockPatchOk()
       renderDialog({ vehicle: VEHICLE_FULL })
 
-      fireEvent.change(screen.getByLabelText(/^EMI per month/), { target: { value: '5000.25' } })
+      fireEvent.change(screen.getByLabelText(/^Monthly installment/), { target: { value: '5000.25' } })
       fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
       await waitFor(() => expect(patchBody).not.toBeNull())
 
-      expect(patchBody).toEqual({ emi_per_month: '5000.25' })
-      expect(typeof patchBody?.emi_per_month).toBe('string')
+      expect(patchBody).toEqual({ monthly_installment: '5000.25' })
+      expect(typeof patchBody?.monthly_installment).toBe('string')
+    })
+
+    it('sends a typed-in vehicle type by name', async () => {
+      mockPatchOk()
+      renderDialog({ vehicle: VEHICLE_FULL })
+
+      fireEvent.change(screen.getByLabelText(/^Vehicle type/), { target: { value: 'Box van' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+      await waitFor(() => expect(patchBody).not.toBeNull())
+      expect(patchBody).toEqual({ vehicle_type_name: 'Box van' })
+    })
+
+    it('hides the season parking details until season parking is ticked', () => {
+      renderDialog()
+
+      expect(screen.queryByLabelText(/^Season parking location/)).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Has season parking' }))
+      expect(screen.getByLabelText(/^Season parking location/)).toBeInTheDocument()
     })
 
     it('sends no request at all when nothing changed', async () => {
@@ -176,32 +198,23 @@ describe('VehicleFormDialog', () => {
       expect(patchBody).toBeNull()
     })
 
-    it('rejects an EMI amount with more than two decimal places before sending', async () => {
+    it('rejects an installment with more than two decimal places before sending', async () => {
       renderDialog({ vehicle: VEHICLE_FULL })
 
-      fireEvent.change(screen.getByLabelText(/^EMI per month/), { target: { value: '10.999' } })
+      fireEvent.change(screen.getByLabelText(/^Monthly installment/), { target: { value: '10.999' } })
       fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
       expect(await screen.findByText(/up to 2 decimal places/i)).toBeInTheDocument()
       expect(patchBody).toBeNull()
     })
 
-    it('rejects a fractional EMI count before sending', async () => {
-      renderDialog({ vehicle: VEHICLE_FULL })
-
-      fireEvent.change(screen.getByLabelText(/^EMIs remaining/), { target: { value: '2.5' } })
-      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
-
-      expect(await screen.findByText(/whole number, 0 or more/i)).toBeInTheDocument()
-      expect(patchBody).toBeNull()
-    })
   })
 
   describe('server errors', () => {
     const DUPLICATE_MESSAGE =
-      "A vehicle with registration number 'KA05ZZ9999' is already registered"
+      "A vehicle with number 'KA05ZZ9999' is already registered"
 
-    it('shows a 409 duplicate registration inline on the registration field', async () => {
+    it('shows a 409 duplicate vehicle number inline on the number field', async () => {
       server.use(
         http.patch(`${API_BASE}/vehicles/:id`, () =>
           HttpResponse.json({ detail: DUPLICATE_MESSAGE }, { status: 409 }),
@@ -209,7 +222,7 @@ describe('VehicleFormDialog', () => {
       )
       renderDialog({ vehicle: VEHICLE_FULL })
 
-      const registration = screen.getByLabelText(/^Registration number/)
+      const registration = screen.getByLabelText(/^Vehicle number/)
       fireEvent.change(registration, { target: { value: 'KA05ZZ9999' } })
       fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
@@ -227,7 +240,7 @@ describe('VehicleFormDialog', () => {
             {
               detail: [
                 {
-                  loc: ['body', 'emi_per_month'],
+                  loc: ['body', 'monthly_installment'],
                   msg: 'Input should be greater than or equal to 0',
                   type: 'greater_than_equal',
                 },
@@ -243,7 +256,7 @@ describe('VehicleFormDialog', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
 
       expect(
-        await screen.findByText('emi_per_month: Input should be greater than or equal to 0'),
+        await screen.findByText("Monthly installment can't be negative"),
       ).toBeInTheDocument()
       expect(screen.queryByText(/\[object Object\]/)).not.toBeInTheDocument()
     })

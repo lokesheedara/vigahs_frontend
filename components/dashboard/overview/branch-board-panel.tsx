@@ -121,8 +121,8 @@ function BranchCard({ row }: { row: BranchBoardRow }) {
         <BoardStat label="Vehicles" value={row.vehicles} />
         <BoardStat
           label="Cash"
-          value={row.cash === undefined ? undefined : formatHeroMoney(Number(row.cash))}
-          title={row.cash === undefined ? undefined : formatMoney(row.cash)}
+          value={row.cash === undefined ? undefined : formatHeroMoney(Number(row.cash), row.branch.currency)}
+          title={row.cash === undefined ? undefined : formatMoney(row.cash, row.branch.currency)}
           className={row.cash !== undefined && isNegativeAmount(row.cash) ? "text-alarm" : undefined}
         />
         <BoardStat label="Attention" value={attention} className={tone && attention ? tone.text : undefined} />

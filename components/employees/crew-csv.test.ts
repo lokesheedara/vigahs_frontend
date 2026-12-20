@@ -3,15 +3,15 @@ import { describe, expect, it } from "vitest"
 import { buildCrewCsv } from "@/components/employees/crew-csv"
 import { CREW_COLUMNS, visibleColumns, type ColumnGroupId } from "@/components/employees/crew-columns"
 import { groupByNationality } from "@/components/employees/crew-register"
-import { ANKATHI, JINGGA, makeEmployee } from "@/src/test/fixtures/employees"
+import { ANKATHI, JINGGA, held, makeEmployee } from "@/src/test/fixtures/employees"
 
 const parse = (csv: string) => csv.split("\r\n")
 
 describe("buildCrewCsv", () => {
   it("writes No, Name, Nationality, then every visible column header", () => {
     const [header] = parse(buildCrewCsv([], CREW_COLUMNS))
-    expect(header.startsWith("No,Name,Nationality,Handphone,Email,DOA,DOB,FIN No")).toBe(true)
-    expect(header.endsWith("Lifting Sup.,HSE Leadership")).toBe(true)
+    expect(header.startsWith("No,Name,Nationality,Handphone,Email,Date of Application,DOB,FIN No")).toBe(true)
+    expect(header.endsWith("Lifting Sup.,HSE Leadership,Other courses")).toBe(true)
   })
 
   it("exports ISO dates, ticks and the running number", () => {
@@ -25,8 +25,17 @@ describe("buildCrewCsv", () => {
   it("only includes the visible column groups", () => {
     const groups = new Set<ColumnGroupId>(["workPass"])
     const csv = buildCrewCsv(groupByNationality([JINGGA]), visibleColumns(groups))
-    expect(parse(csv)[0]).toBe("No,Name,Nationality,FIN No,WP No,WP Exp")
-    expect(parse(csv)[1]).toBe("1,JINGGA BIN EYAI,MALAYSIAN,F7801867N,4 00070733,")
+    expect(parse(csv)[0]).toBe("No,Name,Nationality,FIN No,WP No,WP Issue,WP Exp")
+    expect(parse(csv)[1]).toBe("1,JINGGA BIN EYAI,MALAYSIAN,F7801867N,4 00070733,,")
+  })
+
+  it("lists courses outside the standard list by name", () => {
+    const worker = makeEmployee({
+      trainings: [held("WAH"), held("Confined Space"), held("Forklift")],
+    })
+    const training = visibleColumns(new Set<ColumnGroupId>(["training"]))
+    const row = parse(buildCrewCsv(groupByNationality([worker]), training))[1]
+    expect(row.endsWith(",Confined Space; Forklift")).toBe(true)
   })
 
   it("quotes commas and quotes", () => {

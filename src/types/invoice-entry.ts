@@ -14,8 +14,23 @@ export interface LinkedDocument {
   file_type: 'PDF' | 'EXCEL';
 }
 
+/**
+ * Invoice factoring through Validus. All optional; money fields are
+ * decimal strings.
+ */
+export interface ValidusFields {
+  /** The 1st payment Validus makes once the invoice is factored. */
+  validus_first_payment: string | null;
+  /** YYYY-MM-DD the 1st payment was made. */
+  validus_payment_date: string | null;
+  validus_disbursal_fee: string | null;
+  /** What was paid back to Validus. */
+  validus_repaid_amount: string | null;
+  final_amount_received: string | null;
+}
+
 /** A single register line (InvoiceEntryOut). */
-export interface InvoiceEntry {
+export interface InvoiceEntry extends ValidusFields {
   id: string;
   branch_id: string;
   /** YYYY-MM-DD */
@@ -75,7 +90,7 @@ export interface InvoiceRegisterParams {
 export type InvoiceMonthlyParams = Omit<InvoiceRegisterParams, 'search'>;
 
 /** POST /invoice-entries body. Optional fields are omitted when blank. */
-export interface InvoiceEntryCreate {
+export interface InvoiceEntryCreate extends Partial<ValidusFields> {
   invoice_no: string;
   vessel_name: string;
   amount: string;
@@ -91,7 +106,7 @@ export interface InvoiceEntryCreate {
  * PATCH /invoice-entries/{id} body — only the fields that changed. An omitted
  * key keeps its value; `remarks: null` clears it. The branch is not editable.
  */
-export interface InvoiceEntryUpdate {
+export interface InvoiceEntryUpdate extends Partial<ValidusFields> {
   invoice_no?: string;
   vessel_name?: string;
   amount?: string;

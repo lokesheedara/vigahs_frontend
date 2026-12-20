@@ -88,9 +88,9 @@ describe('VehicleManager', () => {
     expect(table.getByText('van')).toBeInTheDocument()
 
     expect(table.getByText('Honda Activa')).toBeInTheDocument()
-    // emi_per_month is a decimal string, formatted as SGD for display.
+    // monthly_installment is a decimal string, formatted as SGD for display.
     expect(table.getByText('S$4,500.50')).toBeInTheDocument()
-    expect(table.getByText('18')).toBeInTheDocument()
+    expect(table.getByText('S$81,009.00')).toBeInTheDocument()
 
     // The sparse vehicle's unset fields render as dashes, not "null".
     expect(table.getAllByText('—').length).toBeGreaterThan(0)
@@ -175,7 +175,7 @@ describe('VehicleManager', () => {
 
     renderWithQuery(<VehicleManager />)
 
-    expect(await screen.findByText('Something broke')).toBeInTheDocument()
+    expect(await screen.findByText('The server ran into a problem. Please try again shortly.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })
 })

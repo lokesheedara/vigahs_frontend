@@ -4,6 +4,8 @@
 // dates are represented as strings (ISO 8601 for date-times, `YYYY-MM-DD`
 // for plain dates) exactly as the API returns them.
 
+import type { CurrencyCode } from "@/src/lib/currency";
+
 import type { UserRole } from "./auth";
 
 /* -------------------------------------------------------------------------- */
@@ -14,6 +16,8 @@ export interface Branch {
   id: string;
   name: string;
   address: string;
+  /** ISO 4217 code every amount in this branch is recorded in. */
+  currency: CurrencyCode;
   is_active: boolean;
   created_at: string;
 }
@@ -21,11 +25,13 @@ export interface Branch {
 export interface BranchCreate {
   name: string;
   address: string;
+  currency?: CurrencyCode;
 }
 
 export interface BranchUpdate {
   name?: string;
   address?: string;
+  currency?: CurrencyCode;
   is_active?: boolean;
 }
 
@@ -66,10 +72,10 @@ export interface PasswordReset {
 /* -------------------------------------------------------------------------- */
 
 /**
- * Trainings a crew member can hold, in register-column order. This is the one
- * place trainings are defined: the form, table, detail page and CSV export all
- * read it, so adding a training is a one-line change here (plus the backend
- * `TrainingCode` enum).
+ * The standard training courses, in register-column order. This is the one
+ * place they are defined: the form, table, detail page and CSV export all read
+ * it, so adding one is a one-line change here (plus the backend `TrainingCode`
+ * enum). A crew member may also hold any other course, typed in by name.
  */
 export const TRAININGS = [
   { code: "WAH", label: "WAH" },
@@ -83,33 +89,52 @@ export const TRAININGS = [
 
 export type TrainingCode = (typeof TRAININGS)[number]["code"];
 
+/** One training course held, with its card details. */
+export interface TrainingRecord {
+  /** A `TrainingCode` for a standard course, or the name of any other course. */
+  course: string;
+  card_no: string | null;
+  /** YYYY-MM-DD */
+  issue_date: string | null;
+  /** YYYY-MM-DD */
+  expiry_date: string | null;
+}
+
 /** Crew-register data: identity, work pass, passport, safety cards, trainings. */
 export interface EmployeeProfile {
   email: string | null;
   nationality: string | null;
   handphone: string | null;
-  /** Date of arrival (DOA), `YYYY-MM-DD`. */
-  arrival_date: string | null;
+  /** Date of application, `YYYY-MM-DD`. */
+  application_date: string | null;
   date_of_birth: string | null;
   fin_no: string | null;
   work_permit_no: string | null;
+  work_permit_issue_date: string | null;
   work_permit_expiry: string | null;
   passport_no: string | null;
+  passport_issue_date: string | null;
   passport_expiry: string | null;
   cg_pass_date: string | null;
   security_bond_expiry: string | null;
-  ssic_assessment_date: string | null;
+  /** SSSC/SSIC issue date. */
+  ssic_issue_date: string | null;
   ssic_g_no: string | null;
   ssic_expiry: string | null;
   ssic_h_no: string | null;
   ssic_h_expiry: string | null;
-  trainings: TrainingCode[];
+  /** Decimal-as-string, in the branch's currency. */
+  hourly_rate: string | null;
+  /** Decimal-as-string, in the branch's currency. */
+  daily_rate: string | null;
+  trainings: TrainingRecord[];
 }
 
 export interface Employee extends EmployeeProfile {
   id: string;
   full_name: string;
   branch_id: string;
+  /** Set to the day the record was added; anchors the first leave allocation. */
   joining_date: string;
   is_active: boolean;
   created_at: string;

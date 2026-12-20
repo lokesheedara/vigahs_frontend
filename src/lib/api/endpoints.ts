@@ -22,6 +22,8 @@ export const API_ENDPOINTS = {
     ROOT: "/branches",
     /** GET / PATCH a single branch */
     byId: (branchId: string) => `/branches/${branchId}`,
+    /** PUT - change a branch's currency (root, or that branch's admin) */
+    currency: (branchId: string) => `/branches/${branchId}/currency`,
   },
   ADMINS: {
     /** GET (list) / POST (create) */
@@ -95,6 +97,16 @@ export const API_ENDPOINTS = {
     ROOT: '/inventories',
     /** GET / PATCH / DELETE a single inventory item by id */
     DETAIL: (id: string) => `/inventories/${id}`,
+  },
+  /**
+   * Files attached to a record. `owner` is the collection path of the record
+   * (see `AttachmentOwner`): GET (list) / POST (multipart upload).
+   */
+  ATTACHMENTS: {
+    list: (owner: string, ownerId: string) => `/${owner}/${ownerId}/attachments`,
+    /** GET (the file, `?download=true` for a download) / DELETE */
+    file: (owner: string, ownerId: string, attachmentId: string) =>
+      `/${owner}/${ownerId}/attachments/${attachmentId}`,
   },
   PETTY_CASH: {
     /** GET (paginated list) / POST (record a CREDIT or DEBIT) */

@@ -1,7 +1,7 @@
 // format.test.ts — shared display helpers used by vehicles and inventory.
 import { describe, expect, it } from 'vitest';
 
-import { formatEmiAmount, formatMakeModel, typeNameLookup } from './format';
+import { formatEmiAmount, formatMakeModel, formatMoney, typeNameLookup } from './format';
 
 describe('formatEmiAmount', () => {
   it('formats the decimal string the API sends, exactly', () => {
@@ -33,5 +33,19 @@ describe('formatMakeModel', () => {
     expect(formatMakeModel('Honda', null)).toBe('Honda');
     expect(formatMakeModel(null, 'Activa')).toBe('Activa');
     expect(formatMakeModel(null, null)).toBe('—');
+  });
+});
+
+describe('formatMoney currencies', () => {
+  it('shows each branch currency with its own symbol', () => {
+    expect(formatMoney('1250.5', 'SGD')).toBe('S$1,250.50');
+    expect(formatMoney('1250.5', 'MYR')).toBe('RM1,250.50');
+    expect(formatMoney('1250.5', 'USD')).toBe('US$1,250.50');
+    expect(formatMoney('-20', 'INR')).toBe('-₹20.00');
+  });
+
+  it('defaults to SGD and drops the symbol for a mixed-currency sum', () => {
+    expect(formatMoney('99')).toBe('S$99.00');
+    expect(formatMoney('1234.5', null)).toBe('1,234.50');
   });
 });

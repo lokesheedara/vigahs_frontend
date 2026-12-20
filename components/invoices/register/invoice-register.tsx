@@ -39,6 +39,7 @@ import {
   useUnlinkInvoiceDocument,
 } from "@/src/hooks/use-invoice-entries"
 import { getApiErrorMessage } from "@/src/lib/api/errors"
+import { useCurrency } from "@/src/hooks/use-currency"
 import { formatMoney } from "@/src/lib/format"
 import { buildRegisterCsv, registerCsvFilename } from "@/src/lib/invoice-register/csv"
 import { buildYearOptions } from "@/src/lib/invoice-register/years"
@@ -56,10 +57,14 @@ interface FormTarget {
   entry?: InvoiceEntry
 }
 
-function registerKpis(data: RegisterData | undefined, isFiltered: boolean): Kpi[] {
+function registerKpis(
+  data: RegisterData | undefined,
+  isFiltered: boolean,
+  currency: string | null,
+): Kpi[] {
   const totals = data?.totals
   // `null` until the register arrives, so the cards show a skeleton.
-  const money = (value: string | undefined) => (value === undefined ? null : formatMoney(value))
+  const money = (value: string | undefined) => (value === undefined ? null : formatMoney(value, currency))
   return [
     {
       label: "Invoiced",
@@ -91,6 +96,7 @@ function useBranchNames(enabled: boolean) {
  */
 export function InvoiceRegister({ year, onYearChange }: InvoiceRegisterProps) {
   const { isRoot, branchId } = useBranchScope()
+  const { scopeCurrency } = useCurrency()
   // Root admin on the company-wide view sees every branch side by side.
   const companyView = isRoot && branchId === undefined
   // A branch admin is scoped server-side, so only a root admin sends branch_id.
@@ -172,7 +178,7 @@ export function InvoiceRegister({ year, onYearChange }: InvoiceRegisterProps) {
         <YearSwitcher years={yearOptions} value={year} onChange={onYearChange} />
       </ListToolbar>
 
-      <KpiRow label={`Register figures ${year}`} items={registerKpis(data, isFiltered)} />
+      <KpiRow label={`Register figures ${year}`} items={registerKpis(data, isFiltered, scopeCurrency)} />
 
       <GlassPanel title={`Invoiced by month · ${year}`}>
         <MonthlyChart months={monthly.data} isLoading={monthly.isLoading} year={year} />

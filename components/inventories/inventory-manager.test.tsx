@@ -175,7 +175,7 @@ describe('InventoryManager', () => {
 
     renderWithQuery(<InventoryManager />)
 
-    expect(await screen.findByText('Something broke')).toBeInTheDocument()
+    expect(await screen.findByText('The server ran into a problem. Please try again shortly.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })
 })

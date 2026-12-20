@@ -1,5 +1,5 @@
 // test/fixtures/employees.ts
-import type { Employee } from '@/src/types/domain';
+import type { Employee, TrainingRecord } from '@/src/types/domain';
 
 export { BRANCHES } from './branches';
 
@@ -12,6 +12,11 @@ export function isoFromToday(days: number): string {
 }
 
 /** A bare employee (no register data); override what a test cares about. */
+/** A course held, with no card details. */
+export function held(course: string): TrainingRecord {
+  return { course, card_no: null, issue_date: null, expiry_date: null };
+}
+
 export function makeEmployee(overrides: Partial<Employee> = {}): Employee {
   return {
     id: 'emp-1',
@@ -23,20 +28,24 @@ export function makeEmployee(overrides: Partial<Employee> = {}): Employee {
     created_at: '2024-01-15T09:00:00+08:00',
     nationality: null,
     handphone: null,
-    arrival_date: null,
+    application_date: null,
     date_of_birth: null,
     fin_no: null,
     work_permit_no: null,
+    work_permit_issue_date: null,
     work_permit_expiry: null,
     passport_no: null,
+    passport_issue_date: null,
     passport_expiry: null,
     cg_pass_date: null,
     security_bond_expiry: null,
-    ssic_assessment_date: null,
+    ssic_issue_date: null,
     ssic_g_no: null,
     ssic_expiry: null,
     ssic_h_no: null,
     ssic_h_expiry: null,
+    hourly_rate: null,
+    daily_rate: null,
     trainings: [],
     ...overrides,
   };
@@ -49,7 +58,7 @@ export const JINGGA = makeEmployee({
   fin_no: 'F7801867N',
   work_permit_no: '4 00070733',
   passport_no: 'K35295053',
-  trainings: ['WAH_S'],
+  trainings: [held('WAH_S')],
 });
 
 export const ROJAN = makeEmployee({
@@ -68,7 +77,7 @@ export const ANKATHI = makeEmployee({
   work_permit_expiry: isoFromToday(23),
   passport_expiry: isoFromToday(-30),
   security_bond_expiry: isoFromToday(400),
-  trainings: ['WAH', 'PGD', 'HSE_LEADERSHIP'],
+  trainings: [held('WAH'), held('PGD'), held('HSE_LEADERSHIP')],
 });
 
 export const ANANDHAN = makeEmployee({

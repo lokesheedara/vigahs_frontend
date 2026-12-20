@@ -18,6 +18,8 @@ interface RegisterFieldsProps {
   disabled?: boolean
   /** Prefix for element ids, so two instances never collide. */
   idPrefix: string
+  /** Currency of the branch the invoice is in, for the settlement preview. */
+  currency?: string | null
 }
 
 /**
@@ -30,6 +32,7 @@ export function RegisterFields({
   onChange,
   disabled,
   idPrefix,
+  currency,
 }: RegisterFieldsProps) {
   const preview = settlementPreview(values.amount, values.credit_note)
   const id = (field: keyof RegisterFieldValues) => `${idPrefix}-${field}`
@@ -109,7 +112,7 @@ export function RegisterFields({
           aria-live="polite"
           className="font-heading text-lg font-medium tabular-nums text-foreground"
         >
-          {preview === null ? "—" : formatMoney(preview)}
+          {preview === null ? "—" : formatMoney(preview, currency)}
         </output>
       </div>
     </div>
